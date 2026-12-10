@@ -27,6 +27,12 @@ Les changements, les corrections et les incidents, du plus récent au plus ancie
 - *Préchargements.* Le contrôle d'entrée ne passait pas sur les requêtes de préchargement. Il passe
   maintenant sur toutes les requêtes. La garde de chaque page couvrait déjà ce cas.
 
+**En attente de validation**
+- *Journal hors de l'API.* Correctif prêt dans `supabase/en-attente/journal_hors_api.sql`, non appliqué :
+  il supprime une fonction et Supabase demande une confirmation.
+- *Essais de sécurité en base.* Première passe interrompue par le défaut de casse, depuis corrigé.
+  Le script complet reste à rejouer.
+
 **Pas encore fait**
 - Synchronisation des points de vente depuis l'application Vitriin et Stripe.
 - Vue calendrier des déploiements, présente sur la maquette.

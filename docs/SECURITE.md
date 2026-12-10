@@ -74,11 +74,20 @@ Menu Authentication du projet `crm-vitriin` :
 | Redirections sans session, en-têtes, jeton sur chaque script | Serveur lancé en local | Passé le 10 déc. 2026 |
 | Requête d'action venue d'un autre site | Serveur lancé en local | Refusée, le 10 déc. 2026 |
 | Règles de la base, rôle par rôle (41 essais) | `supabase/tests/securite.sql` | À lancer |
-| Conseils de sécurité Supabase | Tableau de bord, Advisors | À lancer |
+| Conseils de sécurité Supabase | Advisors | Lancé le 10 déc. 2026 : un avertissement, correctif prêt (voir plus bas) |
 | Connexion réelle, de bout en bout | Première connexion de Charles | À faire après mise en ligne |
 
 Le script d'essais ne laisse aucune trace : il se termine par une erreur volontaire qui annule tout,
 et son rapport est dans le message d'erreur. Chaque ligne commence par « ok » ou « KO ».
+
+## Correctif en attente
+
+Le conseiller de sécurité Supabase signale que la fonction qui inscrit un événement au journal
+(`public.log_event`) est appelable par tout membre connecté. Un membre pourrait ajouter au journal de
+fausses lignes « application », signées de son nom, sans pouvoir modifier ni effacer les vraies.
+Le correctif est écrit dans `supabase/en-attente/journal_hors_api.sql` : la fonction quitte l'API et
+devient réservée aux administrateurs. Il supprime l'ancienne fonction, ce qui demande une validation
+dans Supabase. À appliquer avant d'inviter quelqu'un d'autre que Charles et Vincent.
 
 ## Risques qui restent
 

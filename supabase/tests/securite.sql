@@ -87,7 +87,7 @@ begin
     r := r || E'\nok 12 rôle anonyme : vues refusées';
   end;
   begin
-    perform public.log_event('essai');
+    v_j := public.import_contacts('[]'::jsonb);
     r := r || E'\nKO 13 le rôle anonyme appelle une fonction';
   exception when insufficient_privilege then
     r := r || E'\nok 13 rôle anonyme : fonctions refusées';
@@ -123,7 +123,7 @@ begin
     r := r || E'\nok 31 membre sans second facteur : écriture refusée';
   end;
   begin
-    perform public.log_event('essai');
+    v_j := public.import_contacts('[]'::jsonb);
     r := r || E'\nKO 32 membre sans second facteur : fonction acceptée';
   exception when insufficient_privilege then
     r := r || E'\nok 32 membre sans second facteur : fonctions refusées';
