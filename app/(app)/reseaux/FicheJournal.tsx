@@ -2,7 +2,8 @@
 
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { Editable } from "@/components/Editable";
-import { fmtDate, initials } from "@/lib/format";
+import { MemberAvatar } from "@/components/MemberAvatar";
+import { fmtDate } from "@/lib/format";
 import type { CardNote } from "@/lib/types";
 import { deleteNote, updateNote } from "./actions";
 import { NoteForm } from "./NoteForm";
@@ -38,9 +39,7 @@ export function FicheJournal({
             const upcoming = note.happened_on > today;
             return (
               <article className="note" key={note.id}>
-                <span className={mine ? "avatar sm grad" : "avatar sm"} aria-hidden="true">
-                  {note.author_name ? initials(note.author_name) : "?"}
-                </span>
+                <MemberAvatar name={note.author_name} photo={note.author_photo} size="sm" highlight={mine} />
                 <div className="note-body">
                   <div className="note-meta">
                     <span className="strong">{note.author_name ?? "Auteur inconnu"}</span>

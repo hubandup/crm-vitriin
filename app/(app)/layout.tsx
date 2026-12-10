@@ -1,20 +1,24 @@
 import Image from "next/image";
+import Link from "next/link";
 import { signOut } from "@/app/connexion/actions";
 import { IconFlow, IconLog, IconLogout, IconPeople, IconPin, IconStore, IconTeam, IconUpload } from "@/components/icons";
+import { MemberAvatar } from "@/components/MemberAvatar";
 import { NavLink } from "@/components/NavLink";
 import { requireMember } from "@/lib/auth";
-import { fmtNumber, initials } from "@/lib/format";
+import { fmtNumber } from "@/lib/format";
 import { POS_TARGET } from "@/lib/types";
+import { photoUrl } from "@/lib/url";
 
 export default async function AppLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const { supabase, member } = await requireMember();
 
-  const [networks, contacts, pos, deployments, signed] = await Promise.all([
+  const [networks, contacts, pos, deployments, signed, photo] = await Promise.all([
     supabase.from("networks").select("id", { count: "exact", head: true }),
     supabase.from("contacts").select("id", { count: "exact", head: true }),
     supabase.from("points_of_sale").select("id", { count: "exact", head: true }),
     supabase.from("deployments").select("id", { count: "exact", head: true }).eq("completed", false),
     supabase.from("networks").select("pos_signed").in("status", ["client", "test_en_cours"]),
+    supabase.from("member_photos").select("updated_at").eq("member_id", member.id).maybeSingle<{ updated_at: string }>(),
   ]);
 
   const posSigned = (signed.data ?? []).reduce((sum, row) => sum + (row.pos_signed ?? 0), 0);
@@ -79,12 +83,14 @@ export default async function AppLayout({ children }: Readonly<{ children: React
           ) : null}
 
           <div className="sidebar-foot">
-            <div className="user">
-              <span className="avatar grad" aria-hidden="true">
-                {initials(member.full_name || member.email)}
-              </span>
+            <Link className="user" href="/profil" title="Mon profil et ma photo">
+              <MemberAvatar
+                name={member.full_name || member.email}
+                photo={photo.data ? photoUrl(member.id, photo.data.updated_at) : null}
+                highlight
+              />
               <span>{member.full_name || member.email}</span>
-            </div>
+            </Link>
             <form action={signOut}>
               <button className="nav" type="submit">
                 <IconLogout />

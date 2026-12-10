@@ -19,7 +19,7 @@ type Props = {
    * select : choix dans une liste fermée. combo : liste de suggestions, plus « Aucune » et une saisie libre.
    * textarea : Entrée enregistre, Maj+Entrée va à la ligne.
    */
-  kind?: "text" | "textarea" | "date" | "money" | "email" | "tel" | "url" | "select" | "combo";
+  kind?: "text" | "textarea" | "date" | "money" | "number" | "email" | "tel" | "url" | "select" | "combo";
   options?: readonly Option[];
   maxLength?: number;
   required?: boolean;
@@ -201,7 +201,7 @@ export function Editable({
         <input
           {...common}
           type={kind === "date" ? "date" : kind === "email" ? "email" : kind === "tel" ? "tel" : kind === "url" ? "url" : "text"}
-          inputMode={kind === "money" ? "decimal" : undefined}
+          inputMode={kind === "money" ? "decimal" : kind === "number" ? "numeric" : undefined}
           value={draft}
           maxLength={maxLength}
           onChange={(event) => setDraft(event.target.value)}

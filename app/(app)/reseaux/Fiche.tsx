@@ -14,6 +14,7 @@ import {
   type Network,
   type NetworkStatus,
 } from "@/lib/types";
+import { photoUrl } from "@/lib/url";
 import { updateNetworkField } from "./actions";
 import { FicheContacts } from "./FicheContacts";
 import { FicheJournal } from "./FicheJournal";
@@ -32,7 +33,7 @@ function minusDays(iso: string, days: number) {
 
 /**
  * Fiche d'un réseau. Tout ce qui se saisit se modifie d'un clic, sur place.
- * Restent en lecture seule : les points de vente et les montants que la base calcule.
+ * Les points de vente ne se modifient que par un administrateur ; les montants que la base calcule restent en lecture seule.
  */
 export async function Fiche({
   supabase,
@@ -43,7 +44,7 @@ export async function Fiche({
   id: string;
   viewer: { userId: string; isAdmin: boolean };
 }) {
-  const [networkRes, contactsRes, journalRes, deploymentRes, membersRes] = await Promise.all([
+  const [networkRes, contactsRes, journalRes, deploymentRes, membersRes, photosRes] = await Promise.all([
     supabase.from("network_overview").select(NETWORK_COLUMNS).eq("id", id).maybeSingle<Network>(),
     supabase
       .from("contacts")
@@ -60,25 +61,32 @@ export async function Fiche({
       .order("happened_on", { ascending: false })
       .order("created_at", { ascending: false })
       .limit(60)
-      .returns<Omit<CardNote, "author_name">[]>(),
+      .returns<Omit<CardNote, "author_name" | "author_photo">[]>(),
     supabase
       .from("deployments")
       .select("id, network_id, current_step, completed, step_note, next_milestone, next_milestone_on, stores_connected")
       .eq("network_id", id)
       .maybeSingle<Deployment>(),
-    supabase.from("members").select("user_id, full_name, email").returns<{ user_id: string | null; full_name: string; email: string }[]>(),
+    supabase
+      .from("members")
+      .select("id, user_id, full_name, email")
+      .returns<{ id: string; user_id: string | null; full_name: string; email: string }[]>(),
+    supabase.from("member_photos").select("member_id, updated_at").returns<{ member_id: string; updated_at: string }[]>(),
   ]);
 
   const network = networkRes.data;
   if (!network) return null;
 
+  const photos = new Map((photosRes.data ?? []).map((photo) => [photo.member_id, photoUrl(photo.member_id, photo.updated_at)]));
   const authors = new Map(
-    (membersRes.data ?? []).filter((m) => m.user_id).map((m) => [m.user_id as string, m.full_name.trim() || m.email]),
+    (membersRes.data ?? [])
+      .filter((m) => m.user_id)
+      .map((m) => [m.user_id as string, { name: m.full_name.trim() || m.email, photo: photos.get(m.id) ?? null }]),
   );
-  const notes: CardNote[] = (journalRes.data ?? []).map((note) => ({
-    ...note,
-    author_name: (note.author_id && authors.get(note.author_id)) || null,
-  }));
+  const notes: CardNote[] = (journalRes.data ?? []).map((note) => {
+    const author = note.author_id ? authors.get(note.author_id) : undefined;
+    return { ...note, author_name: author?.name ?? null, author_photo: author?.photo ?? null };
+  });
   const contacts = contactsRes.data ?? [];
   const deployment = deploymentRes.data;
   const status = STATUS[network.status];
@@ -199,11 +207,33 @@ export async function Fiche({
           <div className="figs">
             <div className="fig">
               <span className="sub">Points de vente</span>
-              <b>
-                {fmtNumber(network.pos_signed)}
-                {network.pos_potential ? ` / ${fmtNumber(network.pos_potential)}` : ""}
-              </b>
-              <span className="sub">{network.pos_potential ? "signés / potentiels" : "signés"}</span>
+              {viewer.isAdmin ? (
+                <b>
+                  <Editable
+                    label="Points de vente signés"
+                    kind="number"
+                    value={String(network.pos_signed)}
+                    display={fmtNumber(network.pos_signed)}
+                    required
+                    onSave={save("pos_signed")}
+                  />
+                  {" / "}
+                  <Editable
+                    label="Points de vente potentiels"
+                    kind="number"
+                    value={network.pos_potential === null ? "" : String(network.pos_potential)}
+                    display={network.pos_potential === null ? undefined : fmtNumber(network.pos_potential)}
+                    placeholder="?"
+                    onSave={save("pos_potential")}
+                  />
+                </b>
+              ) : (
+                <b>
+                  {fmtNumber(network.pos_signed)}
+                  {network.pos_potential ? ` / ${fmtNumber(network.pos_potential)}` : ""}
+                </b>
+              )}
+              <span className="sub">{viewer.isAdmin || network.pos_potential ? "signés / potentiels" : "signés"}</span>
             </div>
             <div className="fig">
               <span className="sub">Abonnement facturé</span>

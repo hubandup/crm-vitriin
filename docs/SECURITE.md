@@ -28,7 +28,7 @@ migration `durcissement_sessions`). Les écrans et les facteurs déjà installé
 - Le navigateur ne contacte jamais Supabase : la politique de contenu n'autorise que `crm.vitriin.com`.
 
 ### 2. Règles d'accès (RLS)
-- RLS active sur les sept tables. Le rôle anonyme n'a aucun droit, sur rien.
+- RLS active sur les huit tables. Le rôle anonyme n'a aucun droit, sur rien.
 - Verrou restrictif `mfa_required` sur chaque table : sans session ouverte par un code email, zéro ligne.
   C'est aussi là que se décide le second facteur quand il est exigé.
 - Les deux vues s'exécutent avec les droits de l'appelant (`security_invoker`).
@@ -43,9 +43,12 @@ migration `durcissement_sessions`). Les écrans et les facteurs déjà installé
 - La clé de rapprochement d'un réseau est recalculée par la base à chaque écriture.
 
 ### 4. Administration
-- Deux rôles : administrateur et membre. Les membres ne suppriment rien, sauf leurs propres notes, et ne
-  touchent ni à l'équipe, ni aux points de vente, ni à l'import. Supprimer un contact ou un réseau reste
-  réservé aux administrateurs.
+- Deux rôles : administrateur et membre. Les membres ne suppriment rien, sauf leurs propres notes et leur
+  propre photo, et ne touchent ni à l'équipe, ni aux points de vente, ni à l'import. Supprimer un contact ou
+  un réseau reste réservé aux administrateurs.
+- Les points de vente signés et potentiels d'un réseau ne se modifient que par un administrateur : un
+  déclencheur de la base refuse le changement à tout autre membre, quel que soit le chemin. Un membre les
+  saisit seulement à la création d'un réseau.
 - Il reste toujours au moins un administrateur actif : la base refuse de retirer le dernier.
 - Journal d'audit écrit par la base. Personne ne peut le modifier ni l'effacer, administrateurs compris.
 - La fonction qui inscrit un événement au journal est hors de portée de l'API et réservée aux administrateurs.
@@ -68,6 +71,17 @@ migration `durcissement_sessions`). Les écrans et les facteurs déjà installé
 - Les actions refusent toute requête venue d'un autre site (contrôle d'origine de Next.js).
 - Les liens issus de fichiers importés (LinkedIn, email) ne sont affichés que s'ils ont la bonne forme.
 
+### 8. Photos de profil
+- Le fichier envoyé n'est jamais stocké tel quel. Le serveur n'accepte que JPEG, PNG et WebP, reconnus à
+  leurs premiers octets, puis redessine l'image en carré de 256 px et la réencode en WebP. Un fichier qui
+  n'est pas une vraie image est refusé, et les métadonnées (lieu, appareil) disparaissent.
+- Limites : 2 Mo à l'envoi, 40 millions de pixels à la lecture, 100 Ko en base (contrainte de la table).
+- Stockage dans la table `member_photos`, sous RLS et sous le verrou `mfa_required` comme le reste. Chacun
+  gère sa photo, un administrateur peut gérer celle des autres. Aucun espace de stockage public.
+- Les photos sont servies par l'application (`/membres/<id>/photo`), aux seuls membres connectés. Cache
+  privé de sept jours dans le navigateur : c'est la seule réponse du CRM qui se met en cache.
+- Chaque changement de photo est inscrit au journal d'audit, sans l'image.
+
 ## Réglages Supabase (menu Authentication du projet `crm-vitriin`)
 
 | Réglage | État au 10 déc. 2026 |
@@ -88,10 +102,12 @@ Supabase et refuse toutes les autres.
 | Types, lint, compilation | `npm run lint`, `npm run build` | Passé le 10 déc. 2026 |
 | Redirections sans session, en-têtes, jeton sur chaque script | Serveur lancé en local | Passé le 10 déc. 2026 |
 | Requête d'action venue d'un autre site | Serveur lancé en local | Refusée, le 10 déc. 2026 |
-| Règles de la base, rôle par rôle | `supabase/tests/securite.sql` | 49 sur 49 le 10 déc. 2026, second facteur suspendu et journal corrigeable compris. Aucune trace laissée |
+| Règles de la base, rôle par rôle | `supabase/tests/securite.sql` | 58 sur 58 le 10 déc. 2026 : second facteur suspendu, journal corrigeable, points de vente réservés aux administrateurs, photos de profil. Aucune trace laissée |
 | Conseils de sécurité Supabase | Advisors | Le 10 déc. 2026 : une remarque, « Leaked Password Protection Disabled ». Sans effet ici, le CRM n'accepte aucun mot de passe (la base les efface et ferme les données aux sessions ouvertes par mot de passe). Réglage à activer dans Supabase si l'on veut zéro remarque |
 | Connexion réelle, de bout en bout | Première connexion de Charles | Réussie le 10 déc. 2026 (code email puis application), avant la suspension |
-| Fichiers de migration identiques à la base | Empreintes comparées une à une | Neuf sur neuf le 10 déc. 2026 |
+| Fichiers de migration identiques à la base | Empreintes comparées une à une | Onze sur onze le 10 déc. 2026 |
+| Traitement des photos : formats acceptés, faux fichier, métadonnées, poids | Script local sur des images d'essai | Passé le 10 déc. 2026 |
+| Envoi et affichage réels d'une photo, de bout en bout | Premier envoi de Charles | **À faire** : non testable sans session réelle |
 | Fiche réseau : clic, enregistrement, refus, annulation, date incomplète | Navigateur piloté en local sur des données d'exemple | Passé le 10 déc. 2026 |
 
 Le script d'essais ne laisse aucune trace : il se termine par une erreur volontaire qui annule tout,
@@ -104,6 +120,10 @@ et son rapport est dans le message d'erreur. Chaque ligne commence par « ok » 
   l'accès en cas de doute (Réglages, Équipe).
 - **Lecture d'un fichier Excel.** L'import ouvre un fichier fourni par un administrateur, limité à 3 Mo
   et 5 000 lignes. Un fichier piégé pourrait ralentir le serveur, pas lire la base.
+- **Lecture d'une image.** Une photo de profil est décodée par la bibliothèque `sharp`. Une image piégée
+  pourrait ralentir ou faire échouer la requête, pas lire la base. Garder `sharp` à jour.
+- **Photos dans le cache du navigateur.** Une photo déjà affichée reste jusqu'à sept jours dans le cache
+  du poste, même après déconnexion. Elle n'y est lisible que depuis ce poste.
 - **Compte Supabase et compte Vercel.** Qui tient ces deux comptes tient tout. Double authentification
   à activer sur les deux, ainsi que sur GitHub.
 - **Sauvegardes.** Sauvegarde quotidienne incluse dans l'offre Pro. Restauration à l'instant près en option.

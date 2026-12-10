@@ -24,3 +24,6 @@ export const safeLinkedin = (url: string | null) =>
 export const safeEmail = (email: string | null) =>
   email && /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(email) ? email : null;
 export const telHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, "")}`;
+
+/** Adresse de la photo de profil d'un membre. La date de dernière modification sert de version pour le cache du navigateur. */
+export const photoUrl = (memberId: string, updatedAt: string) => `/membres/${memberId}/photo?v=${Date.parse(updatedAt) || 0}`;

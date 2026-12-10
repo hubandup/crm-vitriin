@@ -3,7 +3,7 @@
 -- Lecture : chaque ligne commence par « ok » ou « KO ». Un seul « KO » interdit la mise en ligne.
 -- Les essais n'utilisent que des noms préfixés « ZZTest » : ils passent quelle que soit la base, vide ou remplie.
 -- Réglage en vigueur : second facteur suspendu (voir docs/SECURITE.md). Les essais 30 à 36 décrivent ce réglage.
--- Journal des réseaux : essais 44, 45, 52 à 55 et 71 à 73.
+-- Journal des réseaux : essais 44, 45, 52 à 55 et 71 à 73. Points de vente : 07, 56, 74. Photos de profil : 14, 57 à 59, 75, 76.
 do $test$
 declare
   r text := '';
@@ -15,6 +15,9 @@ declare
   v_other uuid;
   v_note uuid;
   v_note_admin uuid;
+  v_m_admin uuid;
+  v_m_member uuid;
+  v_photo bytea := decode(repeat('ab', 64), 'hex');
   v_n integer;
   v_j jsonb;
   v_txt text;
@@ -73,6 +76,13 @@ begin
                  else E'\nKO 05 clé de réseau : ' || v_txt end;
   insert into public.contacts (network_id, first_name, last_name) values (v_net, 'Jean', 'Essai');
   insert into public.journal_entries (network_id, label, author_id) values (v_net, 'Note de l''administrateur', v_admin) returning id into v_note_admin;
+  update public.networks set pos_signed = 3 where id = v_net;
+  select pos_signed into v_n from public.networks where id = v_net;
+  r := r || case when v_n = 3 then E'\nok 07 hors application (éditeur SQL, synchronisation à venir) : les points de vente restent modifiables'
+                 else E'\nKO 07 hors application : points de vente bloqués' end;
+  select id into v_m_admin from public.members where user_id = v_admin;
+  select id into v_m_member from public.members where user_id = v_member;
+  insert into public.member_photos (member_id, data) values (v_m_admin, v_photo);
 
   -- ------------------------------------------------------------ visiteur anonyme
   set local role anon;
@@ -100,13 +110,20 @@ begin
   exception when insufficient_privilege then
     r := r || E'\nok 13 rôle anonyme : fonctions refusées';
   end;
+  begin
+    select count(*) into v_n from public.member_photos;
+    r := r || E'\nKO 14 le rôle anonyme lit les photos de profil';
+  exception when insufficient_privilege then
+    r := r || E'\nok 14 rôle anonyme : photos de profil refusées';
+  end;
   reset role;
 
   -- ------------------------------------------------------------ compte connecté mais hors liste d'accès
   perform set_config('request.jwt.claims', jsonb_build_object('sub', v_stranger, 'role', 'authenticated', 'aal', 'aal1', 'amr', v_amr, 'email', 'x@example.test')::text, true);
   set local role authenticated;
   select (select count(*) from public.networks) + (select count(*) from public.contacts) + (select count(*) from public.members)
-       + (select count(*) from public.audit_log) + (select count(*) from public.network_overview) into v_n;
+       + (select count(*) from public.audit_log) + (select count(*) from public.network_overview)
+       + (select count(*) from public.member_photos) into v_n;
   r := r || case when v_n = 0 then E'\nok 20 hors liste d''accès : aucune ligne visible, nulle part'
                  else E'\nKO 20 hors liste d''accès : ' || v_n || ' lignes visibles' end;
   begin
@@ -121,7 +138,7 @@ begin
   perform set_config('request.jwt.claims', jsonb_build_object('sub', v_member, 'role', 'authenticated', 'aal', 'aal1', 'amr', '[]'::jsonb, 'email', 't-membre@example.test')::text, true);
   set local role authenticated;
   select (select count(*) from public.networks) + (select count(*) from public.contacts) + (select count(*) from public.members)
-       + (select count(*) from public.network_overview) into v_n;
+       + (select count(*) from public.network_overview) + (select count(*) from public.member_photos) into v_n;
   r := r || case when v_n = 0 then E'\nok 30 session sans code email : aucune ligne visible'
                  else E'\nKO 30 session sans code email : ' || v_n || ' lignes visibles' end;
   begin
@@ -142,7 +159,7 @@ begin
   perform set_config('request.jwt.claims', jsonb_build_object('sub', v_member, 'role', 'authenticated', 'aal', 'aal2', 'amr', '[{"method":"password","timestamp":1},{"method":"totp","timestamp":2}]'::jsonb, 'email', 't-membre@example.test')::text, true);
   set local role authenticated;
   select (select count(*) from public.networks) + (select count(*) from public.contacts) + (select count(*) from public.members)
-       + (select count(*) from public.network_overview) into v_n;
+       + (select count(*) from public.network_overview) + (select count(*) from public.member_photos) into v_n;
   r := r || case when v_n = 0 then E'\nok 33 session ouverte par mot de passe : aucune ligne visible, même avec le second facteur'
                  else E'\nKO 33 session ouverte par mot de passe : ' || v_n || ' lignes visibles' end;
   begin
@@ -212,6 +229,38 @@ begin
   delete from public.journal_entries where network_id = v_other and label = 'Note à jeter';
   select count(*) into v_n from public.journal_entries where network_id = v_other;
   r := r || case when v_n = 1 then E'\nok 55 membre : supprime sa propre note' else E'\nKO 55 membre : notes restantes = ' || v_n end;
+  begin
+    update public.networks set pos_signed = 99 where id = v_other;
+    r := r || E'\nKO 56 membre : a modifié les points de vente signés';
+  exception when insufficient_privilege then
+    begin
+      update public.networks set pos_potential = 500 where id = v_other;
+      r := r || E'\nKO 56 membre : a modifié les points de vente potentiels';
+    exception when insufficient_privilege then
+      r := r || E'\nok 56 membre : ne modifie pas les points de vente d''un réseau';
+    end;
+  end;
+  insert into public.member_photos (member_id, data) values (v_m_member, v_photo);
+  update public.member_photos set data = v_photo || '\x01'::bytea where member_id = v_m_member;
+  select (select octet_length(data) from public.member_photos where member_id = v_m_member) * 10 + count(*) into v_n from public.member_photos;
+  r := r || case when v_n = 652 then E'\nok 57 membre : voit les photos de l''équipe, pose et remplace la sienne'
+                 else E'\nKO 57 membre : photos (poids × 10 + nombre) = ' || coalesce(v_n::text, '∅') end;
+  update public.member_photos set data = v_photo || '\x0203'::bytea where member_id = v_m_admin;
+  delete from public.member_photos where member_id = v_m_admin;
+  select octet_length(data) into v_n from public.member_photos where member_id = v_m_admin;
+  begin
+    insert into public.member_photos (member_id, data) select id, v_photo from public.members where email::text = 't-inactif@example.test';
+    r := r || E'\nKO 58 membre : a posé la photo d''un autre';
+  exception when insufficient_privilege then
+    r := r || case when v_n = 64 then E'\nok 58 membre : ne pose, ne remplace ni ne retire la photo d''un autre'
+                   else E'\nKO 58 membre : la photo d''un autre a été touchée' end;
+  end;
+  begin
+    update public.member_photos set data = decode(repeat('00', 100001), 'hex') where member_id = v_m_member;
+    r := r || E'\nKO 59 une photo trop lourde a été acceptée';
+  exception when check_violation then
+    r := r || E'\nok 59 photo trop lourde refusée par la base';
+  end;
   begin
     insert into public.members (email, role) values ('complice@example.test', 'admin');
     r := r || E'\nKO 46 membre : a pu inviter quelqu''un';
@@ -305,6 +354,17 @@ begin
     from public.audit_log where table_name = 'journal_entries' and row_id = v_note;
   r := r || case when v_txt = '2/1' then E'\nok 73 journal d''audit : corrections et suppression de la note tracées'
                  else E'\nKO 73 traces de la note (corrections/suppressions) : ' || coalesce(v_txt, '∅') end;
+  update public.networks set pos_signed = 12, pos_potential = 40 where id = v_net;
+  select pos_signed || '/' || pos_potential into v_txt from public.networks where id = v_net;
+  r := r || case when v_txt = '12/40' then E'\nok 74 administrateur : modifie les points de vente d''un réseau'
+                 else E'\nKO 74 administrateur : points de vente = ' || coalesce(v_txt, '∅') end;
+  update public.member_photos set data = v_photo where member_id = v_m_member;
+  select octet_length(data) into v_n from public.member_photos where member_id = v_m_member;
+  r := r || case when v_n = 64 then E'\nok 75 administrateur : remplace la photo d''un membre' else E'\nKO 75 administrateur : photo du membre inchangée' end;
+  select count(*) || '/' || bool_and(changes ? 'octets' and not changes ? 'data')::text into v_txt
+    from public.audit_log where table_name = 'member_photos' and row_id = v_m_member;
+  r := r || case when v_txt = '3/true' then E'\nok 76 journal d''audit : changements de photo tracés, sans l''image'
+                 else E'\nKO 76 traces de photo : ' || coalesce(v_txt, '∅') end;
   delete from public.networks where id = v_other;
   select count(*) into v_n from public.networks where id = v_other;
   r := r || case when v_n = 0 then E'\nok 70 administrateur : peut supprimer un réseau' else E'\nKO 70 administrateur : suppression refusée' end;
@@ -314,7 +374,8 @@ begin
   update public.members set active = false where user_id = v_member;
   perform set_config('request.jwt.claims', jsonb_build_object('sub', v_member, 'role', 'authenticated', 'aal', 'aal1', 'amr', v_amr, 'email', 't-membre@example.test')::text, true);
   set local role authenticated;
-  select (select count(*) from public.networks) + (select count(*) from public.contacts) + (select count(*) from public.members) into v_n;
+  select (select count(*) from public.networks) + (select count(*) from public.contacts) + (select count(*) from public.members)
+       + (select count(*) from public.member_photos) into v_n;
   r := r || case when v_n = 0 then E'\nok 80 membre désactivé : tout accès coupé immédiatement, même avec une session ouverte'
                  else E'\nKO 80 membre désactivé : ' || v_n || ' lignes visibles' end;
   reset role;

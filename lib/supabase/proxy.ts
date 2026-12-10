@@ -6,6 +6,8 @@ import { COOKIE_NAME, hardenCookie, supabaseEnv } from "./shared";
 const LOGIN = "/connexion";
 const MFA = "/connexion/double-authentification";
 const HOME = "/reseaux";
+// Les photos de profil gèrent leur propre cache, privé et limité au navigateur (voir app/(app)/membres/[id]/photo/route.ts).
+const PHOTO = /^\/membres\/[0-9a-f-]{36}\/photo$/;
 
 function buildCsp(nonce: string) {
   const isDev = process.env.NODE_ENV === "development";
@@ -83,6 +85,6 @@ export async function updateSession(request: NextRequest) {
   }
 
   response.headers.set("Content-Security-Policy", csp);
-  response.headers.set("Cache-Control", "private, no-store");
+  if (!PHOTO.test(path)) response.headers.set("Cache-Control", "private, no-store");
   return response;
 }

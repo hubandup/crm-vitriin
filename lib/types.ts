@@ -170,4 +170,6 @@ export type CardNote = {
   author_id: string | null;
   /** Nom complet de l'auteur, ou null si le compte n'existe plus ou si la note vient d'un import. */
   author_name: string | null;
+  /** Adresse de sa photo de profil, ou null. */
+  author_photo: string | null;
 };

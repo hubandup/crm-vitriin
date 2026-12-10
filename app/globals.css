@@ -830,6 +830,9 @@ p {
     inset 0 1px 0 rgba(255, 255, 255, 0.3);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  /* Chaque bloc garde sa hauteur de contenu : sans cela, quand la fiche dépasse l'écran,
+     les blocs à débordement masqué (le suivi) s'écrasent à zéro au lieu de laisser défiler. */
+  grid-auto-rows: max-content;
   gap: 14px;
   align-content: start;
   animation: slide 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
@@ -1268,6 +1271,56 @@ h2 .editable-input {
   width: 30px;
   height: 30px;
   font-size: 11px;
+}
+
+.avatar.xl {
+  width: 96px;
+  height: 96px;
+  font-size: 30px;
+}
+
+img.avatar.photo {
+  object-fit: cover;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+a.user {
+  margin: -4px -6px;
+  padding: 4px 6px;
+  border-radius: 14px;
+}
+
+a.user:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.profile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 22px;
+  max-width: 640px;
+}
+
+.profile-id {
+  flex: 1 1 260px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.profile-id > .strong {
+  font-size: 18px;
+}
+
+.editable-wrap.number {
+  width: 110px;
+}
+
+.fig .editable-input {
+  font-size: 18px;
 }
 
 /* ---------- contacts et journal dans la fiche ---------- */

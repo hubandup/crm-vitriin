@@ -93,16 +93,25 @@ const networkFields = {
   next_step_on: optionalDate,
   sponsorship: optionalText(300),
   notes: optionalText(4000),
+  pos_signed: wholeNumber(),
+  pos_potential: optionalWholeNumber(),
 } as const;
 
+/** Champs que seul un administrateur modifie. La base applique la même règle (déclencheur networks_guard_pos). */
+const adminOnlyFields = new Set(["pos_signed", "pos_potential"]);
+const ADMIN_ONLY = "Seul un administrateur modifie les points de vente.";
+
 export async function updateNetworkField(id: string, field: string, value: string): Promise<FormState> {
-  const { supabase } = await requireMember();
+  const { supabase, member } = await requireMember();
 
   const networkId = z.uuid().safeParse(id);
   if (!networkId.success || !Object.prototype.hasOwnProperty.call(networkFields, field)) {
     return { error: "Modification refusée." };
   }
-  const parsed = networkFields[field as keyof typeof networkFields].safeParse(value);
+  const adminOnly = adminOnlyFields.has(field);
+  if (adminOnly && member.role !== "admin") return { error: ADMIN_ONLY };
+
+  const parsed = networkFields[field as keyof typeof networkFields].safeParse(adminOnly ? value.replace(/\s/g, "") : value);
   if (!parsed.success) {
     return { error: field === "name" ? "Le nom est obligatoire (160 caractères au plus)." : "Valeur invalide." };
   }
@@ -112,7 +121,11 @@ export async function updateNetworkField(id: string, field: string, value: strin
     .update({ [field]: parsed.data })
     .eq("id", networkId.data)
     .select("id");
-  if (error) return { error: error.code === "23505" ? "Un réseau porte déjà ce nom." : "L'enregistrement a échoué." };
+  if (error) {
+    return {
+      error: error.code === "23505" ? "Un réseau porte déjà ce nom." : error.code === "42501" ? ADMIN_ONLY : "L'enregistrement a échoué.",
+    };
+  }
   if (!data || data.length === 0) return { error: "Ce réseau n'existe plus." };
 
   revalidatePath("/reseaux");

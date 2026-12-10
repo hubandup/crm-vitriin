@@ -2,6 +2,45 @@
 
 Les changements, les corrections et les incidents, du plus récent au plus ancien.
 
+## 10 décembre 2026 · photos de profil, points de vente réservés aux administrateurs
+
+Deux décisions de Charles, à la suite de la fiche modifiable d'un clic.
+
+**Ajouté**
+- Photo de profil par membre. Page « Mon profil » (clic sur son nom, en bas du menu) pour choisir, changer
+  ou retirer sa photo. Un administrateur peut faire de même pour chacun depuis Réglages, Équipe.
+  La photo remplace les initiales sur les notes du journal, dans le menu et dans la liste de l'équipe.
+- Points de vente signés et potentiels : modifiables d'un clic dans la fiche réseau, par les administrateurs
+  seulement. Les autres membres les voient sans pouvoir les changer.
+
+**Base**
+- Migration `points_de_vente_reserves_aux_admins` : déclencheur `networks_guard_pos`.
+- Migration `photos_de_profil` : table `member_photos` (RLS, verrou `mfa_required`, trace d'audit sans l'image).
+
+**Dépendance**
+- `sharp`, pour redessiner et réencoder chaque photo côté serveur. Déjà présente comme dépendance de Next,
+  désormais déclarée.
+
+**Corrigé**
+- *Bloc « Dernière action / Prochaine étape » écrasé.* Quand la fiche était plus haute que la fenêtre, ce
+  bloc tombait à zéro de hauteur et disparaissait. Défaut présent depuis la création de la fiche, vu lors du
+  contrôle à hauteur d'écran d'ordinateur portable. Correctif : chaque bloc de la fiche garde sa hauteur de contenu.
+- Le contrôle d'entrée imposait « aucun cache » à toutes les réponses. Il laisse maintenant la route des
+  photos fixer son propre cache privé.
+
+**Vérifié**
+- Lint, types, compilation.
+- Essais de sécurité en base : 58 sur 58 (neuf nouveaux), aucune trace laissée.
+- Les onze fichiers de migration du dépôt sont identiques à ce qui est appliqué en base.
+- Traitement des photos sur des images d'essai : JPEG, PNG et WebP acceptés, SVG, GIF et faux JPEG refusés,
+  métadonnées retirées, sortie en WebP 256 px.
+- Navigateur piloté en local : recadrage et envoi d'une photo de 1600 × 1200, message sur fichier illisible,
+  points de vente modifiables en vue administrateur et figés en vue membre.
+
+**Pas vérifié**
+- L'envoi réel d'une photo jusqu'à la base, puis son affichage, faute de session réelle pendant les essais.
+  À contrôler au premier envoi.
+
 ## 10 décembre 2026 · fiche réseau modifiable d'un clic
 
 Demande de Charles : tout se passe dans la fiche du réseau, sans bouton « Modifier » ni renvoi vers une autre page.
@@ -10,8 +49,9 @@ Demande de Charles : tout se passe dans la fiche du réseau, sans bouton « Modi
 - Fiche réseau : chaque texte se modifie en cliquant dessus (nom, secteur, raison sociale, dernière action,
   prochaine étape, tarifs, échéances, parrainage, notes). Les pastilles Statut et Formule ouvrent une liste ;
   la formule accepte aussi une saisie libre. Entrée ou sortie du champ enregistre, Échap annule.
-- Restent en lecture seule : les points de vente signés et potentiels, et les montants calculés par la base
-  (abonnement facturé, valeur catalogue, compteurs de contacts). Les points de vente se saisissent à la création.
+- Restent en lecture seule : les montants calculés par la base (abonnement facturé, valeur catalogue,
+  compteurs de contacts). Les points de vente, d'abord figés, sont devenus modifiables par les administrateurs
+  le soir même (entrée ci-dessus).
 - Contacts : gérés dans la fiche. Ajout, modification champ par champ, champs LinkedIn (profil, constat,
   poste actuel, entreprise actuelle, toujours en marketing ou communication), suppression pour les administrateurs.
   Le bouton « Voir les contacts » disparaît.
@@ -41,7 +81,7 @@ Demande de Charles : tout se passe dans la fiche du réseau, sans bouton « Modi
   enregistrement, refus, annulation, vue membre sans les suppressions réservées.
 
 **Pas fait**
-- Photo de profil : il n'existe pas encore de photo dans le CRM, l'auteur d'une note est représenté par ses initiales.
+- Photo de profil : ajoutée le soir même, voir l'entrée ci-dessus.
 - Le conseiller Supabase signale la protection contre les mots de passe compromis comme désactivée. Sans effet
   ici (aucun mot de passe accepté), réglage à activer dans Supabase pour revenir à zéro remarque.
 

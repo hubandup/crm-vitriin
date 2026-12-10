@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { MemberAvatar } from "@/components/MemberAvatar";
+import { PhotoButtons } from "@/components/PhotoButtons";
 import { requireAdmin } from "@/lib/auth";
-import { fmtDate, initials } from "@/lib/format";
-import { one } from "@/lib/url";
+import { fmtDate } from "@/lib/format";
+import { one, photoUrl } from "@/lib/url";
 import { updateMember } from "./actions";
 import { InviteForm } from "./InviteForm";
 
@@ -48,6 +50,11 @@ export default async function TeamPage({
     .order("created_at", { ascending: true })
     .returns<Row[]>();
   const members = data ?? [];
+  const { data: photoRows } = await supabase
+    .from("member_photos")
+    .select("member_id, updated_at")
+    .returns<{ member_id: string; updated_at: string }[]>();
+  const photos = new Map((photoRows ?? []).map((photo) => [photo.member_id, photoUrl(photo.member_id, photo.updated_at)]));
   const message = ERRORS[one(params.erreur) ?? ""];
 
   return (
@@ -79,11 +86,11 @@ export default async function TeamPage({
         <table className="t">
           <thead>
             <tr>
-              <th scope="col" style={{ width: "34%" }}>Personne</th>
-              <th scope="col" style={{ width: "14%" }}>Rôle</th>
-              <th scope="col" style={{ width: "18%" }}>État</th>
-              <th scope="col" style={{ width: "12%" }}>Depuis</th>
-              <th scope="col" style={{ width: "22%" }}>Actions</th>
+              <th scope="col" style={{ width: "28%" }}>Personne</th>
+              <th scope="col" style={{ width: "12%" }}>Rôle</th>
+              <th scope="col" style={{ width: "14%" }}>État</th>
+              <th scope="col" style={{ width: "10%" }}>Depuis</th>
+              <th scope="col" style={{ width: "36%" }}>Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -91,7 +98,7 @@ export default async function TeamPage({
               <tr key={m.id}>
                 <th scope="row">
                   <span className="rowlink">
-                    <span className={m.active ? "avatar grad" : "avatar"} aria-hidden="true">{initials(m.full_name || m.email)}</span>
+                    <MemberAvatar name={m.full_name || m.email} photo={photos.get(m.id) ?? null} highlight={m.active} />
                     <span>
                       <span className="strong">{m.full_name || m.email}</span>
                       <span className="sub" style={{ display: "block" }}>{m.email}</span>
@@ -106,14 +113,17 @@ export default async function TeamPage({
                 </td>
                 <td className="nowrap">{fmtDate(m.created_at)}</td>
                 <td>
-                  {m.id === member.id ? (
-                    <span className="sub">C&apos;est toi</span>
-                  ) : (
-                    <span className="toolbar">
-                      {m.active ? <Action id={m.id} op="desactiver" label="Retirer l'accès" /> : <Action id={m.id} op="activer" label="Rendre l'accès" />}
-                      {m.role === "admin" ? <Action id={m.id} op="membre" label="Passer membre" /> : <Action id={m.id} op="admin" label="Passer admin" />}
-                    </span>
-                  )}
+                  <span className="toolbar">
+                    {m.id === member.id ? (
+                      <span className="sub">C&apos;est toi</span>
+                    ) : (
+                      <>
+                        {m.active ? <Action id={m.id} op="desactiver" label="Retirer l'accès" /> : <Action id={m.id} op="activer" label="Rendre l'accès" />}
+                        {m.role === "admin" ? <Action id={m.id} op="membre" label="Passer membre" /> : <Action id={m.id} op="admin" label="Passer admin" />}
+                      </>
+                    )}
+                    <PhotoButtons memberId={m.id} hasPhoto={photos.has(m.id)} small />
+                  </span>
                 </td>
               </tr>
             ))}
