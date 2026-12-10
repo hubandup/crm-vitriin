@@ -1,0 +1,278 @@
+-- Essais de sécurité du CRM Vitriin. À lancer tel quel dans l'éditeur SQL (rôle postgres).
+-- Le bloc se termine volontairement par une erreur : le rapport est dans le message, et RIEN n'est conservé en base.
+-- Lecture : chaque ligne commence par « ok » ou « KO ». Un seul « KO » interdit la mise en ligne.
+do $test$
+declare
+  r text := '';
+  v_admin uuid := gen_random_uuid();
+  v_member uuid := gen_random_uuid();
+  v_stranger uuid := gen_random_uuid();
+  v_inst uuid := '00000000-0000-0000-0000-000000000000';
+  v_net uuid;
+  v_other uuid;
+  v_n integer;
+  v_j jsonb;
+  v_txt text;
+  v_amr jsonb := '[{"method":"otp","timestamp":1},{"method":"totp","timestamp":2}]'::jsonb;
+  v_rows jsonb := '[
+    {"external_id":"T1","company":"SYSTEME U","first_name":"A","last_name":"B","linkedin_status":"Toujours en poste (même entreprise, même fonction)","still_marketing":true},
+    {"external_id":"T2","company":"SYSTÈME U","first_name":"C","last_name":"D","linkedin_status":"Introuvable sur LinkedIn"},
+    {"external_id":"T3","company":"COFAQ","first_name":"E","last_name":"F"},
+    {"external_id":"T4","company":"Nouvelle  Enseigne","email":"x@y.test"}
+  ]'::jsonb;
+begin
+  insert into public.members (email, full_name, role, active) values
+    ('t-admin@example.test', 'Test Admin', 'admin', true),
+    ('t-membre@example.test', 'Test Membre', 'membre', true),
+    ('t-inactif@example.test', 'Test Inactif', 'membre', false);
+
+  -- ------------------------------------------------------------ porte « inscription »
+  begin
+    insert into auth.users (id, instance_id, aud, role, email)
+    values (gen_random_uuid(), v_inst, 'authenticated', 'authenticated', 'intrus@example.test');
+    r := r || E'\nKO 01 une adresse inconnue a pu créer un compte';
+  exception when insufficient_privilege then
+    r := r || E'\nok 01 adresse inconnue refusée à la création de compte';
+  end;
+  begin
+    insert into auth.users (id, instance_id, aud, role, email)
+    values (gen_random_uuid(), v_inst, 'authenticated', 'authenticated', 't-inactif@example.test');
+    r := r || E'\nKO 02 un membre désactivé a pu créer un compte';
+  exception when insufficient_privilege then
+    r := r || E'\nok 02 membre désactivé refusé à la création de compte';
+  end;
+  begin
+    insert into auth.users (id, instance_id, aud, role, email)
+    values (gen_random_uuid(), v_inst, 'authenticated', 'authenticated', null);
+    r := r || E'\nKO 03 un compte sans adresse (anonyme, téléphone) a pu être créé';
+  exception when insufficient_privilege then
+    r := r || E'\nok 03 compte sans adresse refusé';
+  end;
+  insert into auth.users (id, instance_id, aud, role, email, encrypted_password)
+  values (v_admin, v_inst, 'authenticated', 'authenticated', 'T-Admin@Example.test', null),
+         (v_member, v_inst, 'authenticated', 'authenticated', 't-membre@example.test', 'mot-de-passe-depose-par-un-intrus');
+  update auth.users set encrypted_password = 'second-essai' where id = v_member;
+  select count(*) into v_n from auth.users where id in (v_admin, v_member) and encrypted_password is not null;
+  r := r || case when v_n = 0 then E'\nok 06 aucun mot de passe ne survit : la base l''efface à la création comme à la modification'
+                 else E'\nKO 06 mot de passe conservé sur ' || v_n || ' compte(s)' end;
+  select count(*) into v_n from public.members where user_id in (v_admin, v_member);
+  r := r || case when v_n = 2 then E'\nok 04 invités acceptés et rattachés à leur ligne d''accès (casse ignorée)'
+                 else E'\nKO 04 rattachement des invités : ' || v_n end;
+
+  -- ------------------------------------------------------------ données d'essai (rôle postgres)
+  insert into public.networks (name, name_key) values ('  Brico   Dépôt ', 'peu importe') returning id into v_net;
+  select name || '|' || name_key into v_txt from public.networks where id = v_net;
+  r := r || case when v_txt = 'Brico Dépôt|BRICO DEPOT' then E'\nok 05 nom nettoyé et clé recalculée par la base'
+                 else E'\nKO 05 clé de réseau : ' || v_txt end;
+  insert into public.contacts (network_id, first_name, last_name) values (v_net, 'Jean', 'Essai');
+
+  -- ------------------------------------------------------------ visiteur anonyme
+  set local role anon;
+  begin
+    select count(*) into v_n from public.networks;
+    r := r || E'\nKO 10 le rôle anonyme lit la table des réseaux (' || v_n || ')';
+  exception when insufficient_privilege then
+    r := r || E'\nok 10 rôle anonyme : lecture des réseaux refusée';
+  end;
+  begin
+    select count(*) into v_n from public.members;
+    r := r || E'\nKO 11 le rôle anonyme lit la liste d''accès';
+  exception when insufficient_privilege then
+    r := r || E'\nok 11 rôle anonyme : liste d''accès refusée';
+  end;
+  begin
+    select count(*) into v_n from public.network_overview;
+    r := r || E'\nKO 12 le rôle anonyme lit la vue des réseaux';
+  exception when insufficient_privilege then
+    r := r || E'\nok 12 rôle anonyme : vues refusées';
+  end;
+  begin
+    perform public.log_event('essai');
+    r := r || E'\nKO 13 le rôle anonyme appelle une fonction';
+  exception when insufficient_privilege then
+    r := r || E'\nok 13 rôle anonyme : fonctions refusées';
+  end;
+  reset role;
+
+  -- ------------------------------------------------------------ compte connecté mais hors liste d'accès
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', v_stranger, 'role', 'authenticated', 'aal', 'aal2', 'amr', v_amr, 'email', 'x@example.test')::text, true);
+  set local role authenticated;
+  select (select count(*) from public.networks) + (select count(*) from public.contacts) + (select count(*) from public.members)
+       + (select count(*) from public.audit_log) + (select count(*) from public.network_overview) into v_n;
+  r := r || case when v_n = 0 then E'\nok 20 hors liste d''accès : aucune ligne visible, nulle part'
+                 else E'\nKO 20 hors liste d''accès : ' || v_n || ' lignes visibles' end;
+  begin
+    insert into public.networks (name, name_key) values ('Pirate', 'x');
+    r := r || E'\nKO 21 hors liste d''accès : écriture acceptée';
+  exception when insufficient_privilege then
+    r := r || E'\nok 21 hors liste d''accès : écriture refusée';
+  end;
+  reset role;
+
+  -- ------------------------------------------------------------ membre SANS second facteur (aal1)
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', v_member, 'role', 'authenticated', 'aal', 'aal1', 'amr', '[{"method":"otp","timestamp":1}]'::jsonb, 'email', 't-membre@example.test')::text, true);
+  set local role authenticated;
+  select (select count(*) from public.networks) + (select count(*) from public.contacts) + (select count(*) from public.members)
+       + (select count(*) from public.network_overview) into v_n;
+  r := r || case when v_n = 0 then E'\nok 30 membre sans second facteur : aucune ligne visible'
+                 else E'\nKO 30 membre sans second facteur : ' || v_n || ' lignes visibles' end;
+  begin
+    insert into public.networks (name, name_key) values ('Sans MFA', 'x');
+    r := r || E'\nKO 31 membre sans second facteur : écriture acceptée';
+  exception when insufficient_privilege then
+    r := r || E'\nok 31 membre sans second facteur : écriture refusée';
+  end;
+  begin
+    perform public.log_event('essai');
+    r := r || E'\nKO 32 membre sans second facteur : fonction acceptée';
+  exception when insufficient_privilege then
+    r := r || E'\nok 32 membre sans second facteur : fonctions refusées';
+  end;
+  reset role;
+
+  -- ------------------------------------------------------------ membre, second facteur validé, mais session ouverte par mot de passe
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', v_member, 'role', 'authenticated', 'aal', 'aal2', 'amr', '[{"method":"password","timestamp":1},{"method":"totp","timestamp":2}]'::jsonb, 'email', 't-membre@example.test')::text, true);
+  set local role authenticated;
+  select (select count(*) from public.networks) + (select count(*) from public.contacts) + (select count(*) from public.members)
+       + (select count(*) from public.network_overview) into v_n;
+  r := r || case when v_n = 0 then E'\nok 33 session ouverte par mot de passe : aucune ligne visible, même avec le second facteur'
+                 else E'\nKO 33 session ouverte par mot de passe : ' || v_n || ' lignes visibles' end;
+  begin
+    insert into public.networks (name, name_key) values ('Par mot de passe', 'x');
+    r := r || E'\nKO 34 session ouverte par mot de passe : écriture acceptée';
+  exception when insufficient_privilege then
+    r := r || E'\nok 34 session ouverte par mot de passe : écriture refusée';
+  end;
+  reset role;
+
+  -- ------------------------------------------------------------ membre avec second facteur (aal2)
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', v_member, 'role', 'authenticated', 'aal', 'aal2', 'amr', v_amr, 'email', 't-membre@example.test')::text, true);
+  set local role authenticated;
+  select count(*) into v_n from public.network_overview;
+  r := r || case when v_n = 1 then E'\nok 40 membre : lit les réseaux' else E'\nKO 40 membre : réseaux visibles = ' || v_n end;
+  insert into public.networks (name, name_key) values ('Réseau du membre', 'x') returning id into v_other;
+  update public.networks set name_key = 'FAUSSE CLE', next_step = 'Rappeler' where id = v_other;
+  select name_key into v_txt from public.networks where id = v_other;
+  r := r || case when v_txt = 'RESEAU DU MEMBRE' then E'\nok 41 membre : crée et modifie un réseau, la clé ne se falsifie pas'
+                 else E'\nKO 41 clé falsifiable : ' || v_txt end;
+  delete from public.networks where id = v_other;
+  select count(*) into v_n from public.networks where id = v_other;
+  r := r || case when v_n = 1 then E'\nok 42 membre : ne peut pas supprimer un réseau' else E'\nKO 42 membre : suppression acceptée' end;
+  begin
+    insert into public.networks (name, name_key, created_by) values ('Usurpation', 'x', v_admin);
+    r := r || E'\nKO 43 membre : création au nom d''un autre acceptée';
+  exception when insufficient_privilege then
+    r := r || E'\nok 43 membre : ne peut pas créer au nom d''un autre';
+  end;
+  insert into public.journal_entries (network_id, label) values (v_other, 'Note d''essai');
+  begin
+    insert into public.journal_entries (network_id, label, author_id) values (v_other, 'Fausse signature', v_admin);
+    r := r || E'\nKO 44 membre : note signée d''un autre acceptée';
+  exception when insufficient_privilege then
+    r := r || E'\nok 44 membre : ajoute une note, ne peut pas signer pour un autre';
+  end;
+  begin
+    update public.journal_entries set label = 'Réécrit' where network_id = v_other;
+    r := r || E'\nKO 45 membre : note réécrite';
+  exception when insufficient_privilege then
+    r := r || E'\nok 45 membre : une note ne se réécrit pas';
+  end;
+  begin
+    insert into public.members (email, role) values ('complice@example.test', 'admin');
+    r := r || E'\nKO 46 membre : a pu inviter quelqu''un';
+  exception when insufficient_privilege then
+    r := r || E'\nok 46 membre : ne peut inviter personne';
+  end;
+  update public.members set role = 'admin' where user_id = v_member;
+  select role into v_txt from public.members where user_id = v_member;
+  r := r || case when v_txt = 'membre' then E'\nok 47 membre : ne peut pas se nommer administrateur' else E'\nKO 47 membre devenu ' || v_txt end;
+  select count(*) into v_n from public.audit_log;
+  r := r || case when v_n = 0 then E'\nok 48 membre : ne lit pas le journal d''audit' else E'\nKO 48 membre : lit le journal d''audit' end;
+  begin
+    insert into public.points_of_sale (network_id, name) values (v_net, 'Magasin pirate');
+    r := r || E'\nKO 49 membre : a créé un point de vente';
+  exception when insufficient_privilege then
+    r := r || E'\nok 49 membre : ne crée pas de point de vente';
+  end;
+  begin
+    v_j := public.import_contacts(v_rows);
+    r := r || E'\nKO 50 membre : a lancé un import';
+  exception when insufficient_privilege then
+    r := r || E'\nok 50 membre : import refusé';
+  end;
+  begin
+    truncate public.contacts;
+    r := r || E'\nKO 51 membre : a vidé une table';
+  exception when insufficient_privilege then
+    r := r || E'\nok 51 membre : ne peut pas vider une table';
+  end;
+  reset role;
+
+  -- ------------------------------------------------------------ administrateur avec second facteur
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', v_admin, 'role', 'authenticated', 'aal', 'aal2', 'amr', v_amr, 'email', 't-admin@example.test')::text, true);
+  set local role authenticated;
+  select count(*) into v_n from public.audit_log
+   where table_name = 'networks' and action = 'update' and actor = v_member and actor_email = 't-membre@example.test' and changes ? 'next_step';
+  r := r || case when v_n = 1 then E'\nok 60 journal d''audit : la modification du membre est tracée avec son auteur'
+                 else E'\nKO 60 journal d''audit : ' || v_n || ' trace(s)' end;
+  begin
+    insert into public.audit_log (action, table_name) values ('faux', 'faux');
+    r := r || E'\nKO 61 administrateur : a écrit dans le journal d''audit';
+  exception when insufficient_privilege then
+    r := r || E'\nok 61 administrateur : ne peut pas écrire dans le journal d''audit';
+  end;
+  begin
+    delete from public.audit_log;
+    r := r || E'\nKO 62 administrateur : a effacé le journal d''audit';
+  exception when insufficient_privilege then
+    r := r || E'\nok 62 administrateur : ne peut pas effacer le journal d''audit';
+  end;
+  begin
+    update public.members set role = 'membre' where user_id = v_admin;
+    r := r || E'\nKO 63 le dernier administrateur a pu se rétrograder';
+  exception when check_violation then
+    r := r || E'\nok 63 le dernier administrateur ne peut pas se rétrograder';
+  end;
+  begin
+    delete from public.members where user_id = v_admin;
+    r := r || E'\nKO 64 le dernier administrateur a pu se supprimer';
+  exception when check_violation then
+    r := r || E'\nok 64 le dernier administrateur ne peut pas se supprimer';
+  end;
+  insert into public.networks (name, name_key, aliases) values ('Master Pro', 'x', array['Cofaq']);
+  v_j := public.import_contacts(v_rows, '2026-11-12');
+  r := r || case when v_j = '{"networks_created":2,"contacts_created":4,"contacts_updated":0}'::jsonb
+                 then E'\nok 65 import : 4 contacts créés, 2 sociétés créées (variante d''accent fusionnée, alias reconnu)'
+                 else E'\nKO 65 import : ' || v_j::text end;
+  v_j := public.import_contacts(v_rows, '2026-11-12');
+  r := r || case when v_j = '{"networks_created":0,"contacts_created":0,"contacts_updated":4}'::jsonb
+                 then E'\nok 66 import relancé : aucun doublon'
+                 else E'\nKO 66 import relancé : ' || v_j::text end;
+  select string_agg(c.external_id || '=' || coalesce(n.name, '∅') || '/' || c.linkedin_bucket || '/' || coalesce(c.linkedin_checked_on::text, '∅'), ' ' order by c.external_id)
+    into v_txt
+    from public.contacts c left join public.networks n on n.id = c.network_id
+   where c.external_id like 'T_';
+  r := r || case when v_txt = 'T1=SYSTÈME U/en_poste/2026-11-12 T2=SYSTÈME U/non_retrouve/2026-11-12 T3=Master Pro/non_verifie/∅ T4=Nouvelle Enseigne/non_verifie/∅'
+                 then E'\nok 67 import : rattachements et statuts LinkedIn conformes'
+                 else E'\nKO 67 import : ' || v_txt end;
+  select contacts_total || '/' || contacts_en_poste into v_txt from public.network_overview where name_key = 'SYSTEME U';
+  r := r || case when v_txt = '2/1' then E'\nok 68 vue des réseaux : compteurs de contacts justes' else E'\nKO 68 compteurs : ' || coalesce(v_txt, '∅') end;
+  select count(*) into v_n from public.audit_log where action = 'import_contacts' and actor_email = 't-admin@example.test';
+  r := r || case when v_n = 2 then E'\nok 69 import tracé dans le journal d''audit' else E'\nKO 69 traces d''import : ' || v_n end;
+  delete from public.networks where id = v_other;
+  select count(*) into v_n from public.networks where id = v_other;
+  r := r || case when v_n = 0 then E'\nok 70 administrateur : peut supprimer un réseau' else E'\nKO 70 administrateur : suppression refusée' end;
+  reset role;
+
+  -- ------------------------------------------------------------ membre désactivé après coup
+  update public.members set active = false where user_id = v_member;
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', v_member, 'role', 'authenticated', 'aal', 'aal2', 'amr', v_amr, 'email', 't-membre@example.test')::text, true);
+  set local role authenticated;
+  select (select count(*) from public.networks) + (select count(*) from public.contacts) + (select count(*) from public.members) into v_n;
+  r := r || case when v_n = 0 then E'\nok 80 membre désactivé : tout accès coupé immédiatement, même avec une session ouverte'
+                 else E'\nKO 80 membre désactivé : ' || v_n || ' lignes visibles' end;
+  reset role;
+
+  raise exception E'RAPPORT (rien n''est conservé)%', r;
+end;
+$test$;

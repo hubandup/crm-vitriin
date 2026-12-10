@@ -1,0 +1,128 @@
+export type NetworkStatus = "a_prospecter" | "en_discussion" | "demo_faite" | "test_en_cours" | "client" | "sans_suite";
+
+export type Network = {
+  id: string;
+  name: string;
+  sector: string | null;
+  legal_name: string | null;
+  siren: string | null;
+  website: string | null;
+  status: NetworkStatus;
+  formule: string | null;
+  pos_signed: number;
+  pos_potential: number | null;
+  central_fee_cents: number;
+  pos_fee_cents: number;
+  free_until: string | null;
+  price_guaranteed_until: string | null;
+  last_action: string | null;
+  last_action_on: string | null;
+  next_step: string | null;
+  next_step_on: string | null;
+  sponsorship: string | null;
+  notes: string | null;
+  catalog_monthly_cents: number;
+  billed_monthly_cents: number;
+  contacts_total: number;
+  contacts_en_poste: number;
+};
+
+export type Contact = {
+  id: string;
+  network_id: string | null;
+  company_name: string | null;
+  first_name: string | null;
+  last_name: string | null;
+  job_title: string | null;
+  email: string | null;
+  phone: string | null;
+  mobile: string | null;
+  linkedin_url: string | null;
+  linkedin_status: string | null;
+  linkedin_bucket: LinkedinBucket;
+};
+
+export type LinkedinBucket = "en_poste" | "parti" | "non_retrouve" | "a_confirmer" | "non_verifie";
+
+export type PointOfSale = {
+  id: string;
+  network_id: string;
+  name: string;
+  banner: string | null;
+  city: string | null;
+  postal_code: string | null;
+  kind: "franchise" | "independant" | "integre";
+  payer: "centrale" | "magasin";
+  payment_method: "sepa" | "carte" | null;
+  payment_status: "a_jour" | "essai" | "en_retard" | "non_souscrit" | "resilie";
+  next_due: string | null;
+  activation: "invite" | "compte_cree" | "comptes_connectes" | "suspendu";
+};
+
+export type Deployment = {
+  id: string;
+  network_id: string;
+  current_step: number;
+  completed: boolean;
+  step_note: string | null;
+  next_milestone: string | null;
+  next_milestone_on: string | null;
+  stores_connected: number;
+};
+
+export type JournalEntry = {
+  id: string;
+  happened_on: string;
+  label: string;
+};
+
+export const STATUS: Record<NetworkStatus, { label: string; dot: string; group: "client" | "cours" | "prospect" | "perdu"; rank: number }> = {
+  client: { label: "Client", dot: "#5ebca3", group: "client", rank: 0 },
+  test_en_cours: { label: "Test en cours", dot: "#8fd6c2", group: "cours", rank: 1 },
+  demo_faite: { label: "Démo faite", dot: "#c9a8f7", group: "cours", rank: 2 },
+  en_discussion: { label: "En discussion", dot: "#f7b4da", group: "cours", rank: 3 },
+  a_prospecter: { label: "À prospecter", dot: "rgba(255,255,255,.85)", group: "prospect", rank: 4 },
+  sans_suite: { label: "Sans suite", dot: "rgba(255,255,255,.4)", group: "perdu", rank: 5 },
+};
+
+export const LINKEDIN: Record<LinkedinBucket, { label: string; dot: string }> = {
+  en_poste: { label: "En poste", dot: "#5ebca3" },
+  parti: { label: "A quitté la société", dot: "#f7b4da" },
+  non_retrouve: { label: "Non retrouvé", dot: "rgba(255,255,255,.5)" },
+  a_confirmer: { label: "À confirmer", dot: "#c9a8f7" },
+  non_verifie: { label: "Non vérifié", dot: "rgba(255,255,255,.35)" },
+};
+
+export const DEPLOY_STEPS = ["Cadrage", "Set-up centrale", "Import des magasins", "Connexion des comptes", "Première campagne"] as const;
+
+/** Objectif 2027 en points de vente (lancement + 500). À rendre réglable plus tard. */
+export const POS_TARGET = 607;
+
+export const NETWORK_COLUMNS =
+  "id, name, sector, legal_name, siren, website, status, formule, pos_signed, pos_potential, central_fee_cents, pos_fee_cents, free_until, price_guaranteed_until, last_action, last_action_on, next_step, next_step_on, sponsorship, notes, catalog_monthly_cents, billed_monthly_cents, contacts_total, contacts_en_poste";
+
+export const POS_KIND: Record<PointOfSale["kind"], string> = {
+  franchise: "Franchisé",
+  independant: "Indépendant",
+  integre: "Intégré",
+};
+
+export const POS_PAYER: Record<PointOfSale["payer"], string> = {
+  centrale: "La centrale",
+  magasin: "Le magasin",
+};
+
+export const POS_PAYMENT: Record<PointOfSale["payment_status"], { label: string; tone: "" | "late" | "ghost" }> = {
+  a_jour: { label: "À jour", tone: "" },
+  essai: { label: "Essai", tone: "" },
+  en_retard: { label: "En retard", tone: "late" },
+  non_souscrit: { label: "Non souscrit", tone: "ghost" },
+  resilie: { label: "Résilié", tone: "ghost" },
+};
+
+export const POS_ACTIVATION: Record<PointOfSale["activation"], string> = {
+  invite: "Invité",
+  compte_cree: "Compte créé",
+  comptes_connectes: "Comptes connectés",
+  suspendu: "Suspendu",
+};
