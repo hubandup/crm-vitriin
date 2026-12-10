@@ -71,7 +71,7 @@ export default async function TeamPage({
       <section className="card" aria-label="Donner l'accès">
         <InviteForm />
         <p className="sub">
-          La personne se connecte avec un code reçu par email, puis installe sa double authentification à la première connexion.
+          La personne se connecte avec un code à usage unique reçu par email. Aucun mot de passe n&apos;existe.
         </p>
       </section>
 

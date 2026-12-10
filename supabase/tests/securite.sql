@@ -1,6 +1,8 @@
 -- Essais de sécurité du CRM Vitriin. À lancer tel quel dans l'éditeur SQL (rôle postgres).
 -- Le bloc se termine volontairement par une erreur : le rapport est dans le message, et RIEN n'est conservé en base.
 -- Lecture : chaque ligne commence par « ok » ou « KO ». Un seul « KO » interdit la mise en ligne.
+-- Les essais n'utilisent que des noms préfixés « ZZTest » : ils passent quelle que soit la base, vide ou remplie.
+-- Réglage en vigueur : second facteur suspendu (voir docs/SECURITE.md). Les essais 30 à 36 décrivent ce réglage.
 do $test$
 declare
   r text := '';
@@ -13,18 +15,20 @@ declare
   v_n integer;
   v_j jsonb;
   v_txt text;
-  v_amr jsonb := '[{"method":"otp","timestamp":1},{"method":"totp","timestamp":2}]'::jsonb;
+  v_amr jsonb := '[{"method":"otp","timestamp":1}]'::jsonb;
   v_rows jsonb := '[
-    {"external_id":"T1","company":"SYSTEME U","first_name":"A","last_name":"B","linkedin_status":"Toujours en poste (même entreprise, même fonction)","still_marketing":true},
-    {"external_id":"T2","company":"SYSTÈME U","first_name":"C","last_name":"D","linkedin_status":"Introuvable sur LinkedIn"},
-    {"external_id":"T3","company":"COFAQ","first_name":"E","last_name":"F"},
-    {"external_id":"T4","company":"Nouvelle  Enseigne","email":"x@y.test"}
+    {"external_id":"ZZT1","company":"ZZTEST SYSTEME","first_name":"A","last_name":"B","linkedin_status":"Toujours en poste (même entreprise, même fonction)","still_marketing":true},
+    {"external_id":"ZZT2","company":"ZZTEST SYSTÈME","first_name":"C","last_name":"D","linkedin_status":"Introuvable sur LinkedIn"},
+    {"external_id":"ZZT3","company":"ZZTEST CENTRALE","first_name":"E","last_name":"F"},
+    {"external_id":"ZZT4","company":"ZZTest  Nouvelle","email":"x@y.test"}
   ]'::jsonb;
 begin
   insert into public.members (email, full_name, role, active) values
     ('t-admin@example.test', 'Test Admin', 'admin', true),
     ('t-membre@example.test', 'Test Membre', 'membre', true),
     ('t-inactif@example.test', 'Test Inactif', 'membre', false);
+  -- Pour éprouver la règle du dernier administrateur, les vrais administrateurs sont mis de côté (annulé à la fin).
+  update public.members set active = false where role = 'admin' and email::text not like 't-%@example.test';
 
   -- ------------------------------------------------------------ porte « inscription »
   begin
@@ -60,9 +64,9 @@ begin
                  else E'\nKO 04 rattachement des invités : ' || v_n end;
 
   -- ------------------------------------------------------------ données d'essai (rôle postgres)
-  insert into public.networks (name, name_key) values ('  Brico   Dépôt ', 'peu importe') returning id into v_net;
+  insert into public.networks (name, name_key) values ('  ZZTest   Dépôt ', 'peu importe') returning id into v_net;
   select name || '|' || name_key into v_txt from public.networks where id = v_net;
-  r := r || case when v_txt = 'Brico Dépôt|BRICO DEPOT' then E'\nok 05 nom nettoyé et clé recalculée par la base'
+  r := r || case when v_txt = 'ZZTest Dépôt|ZZTEST DEPOT' then E'\nok 05 nom nettoyé et clé recalculée par la base'
                  else E'\nKO 05 clé de réseau : ' || v_txt end;
   insert into public.contacts (network_id, first_name, last_name) values (v_net, 'Jean', 'Essai');
 
@@ -95,7 +99,7 @@ begin
   reset role;
 
   -- ------------------------------------------------------------ compte connecté mais hors liste d'accès
-  perform set_config('request.jwt.claims', jsonb_build_object('sub', v_stranger, 'role', 'authenticated', 'aal', 'aal2', 'amr', v_amr, 'email', 'x@example.test')::text, true);
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', v_stranger, 'role', 'authenticated', 'aal', 'aal1', 'amr', v_amr, 'email', 'x@example.test')::text, true);
   set local role authenticated;
   select (select count(*) from public.networks) + (select count(*) from public.contacts) + (select count(*) from public.members)
        + (select count(*) from public.audit_log) + (select count(*) from public.network_overview) into v_n;
@@ -109,24 +113,24 @@ begin
   end;
   reset role;
 
-  -- ------------------------------------------------------------ membre SANS second facteur (aal1)
-  perform set_config('request.jwt.claims', jsonb_build_object('sub', v_member, 'role', 'authenticated', 'aal', 'aal1', 'amr', '[{"method":"otp","timestamp":1}]'::jsonb, 'email', 't-membre@example.test')::text, true);
+  -- ------------------------------------------------------------ session sans preuve d'adresse (aucune méthode déclarée)
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', v_member, 'role', 'authenticated', 'aal', 'aal1', 'amr', '[]'::jsonb, 'email', 't-membre@example.test')::text, true);
   set local role authenticated;
   select (select count(*) from public.networks) + (select count(*) from public.contacts) + (select count(*) from public.members)
        + (select count(*) from public.network_overview) into v_n;
-  r := r || case when v_n = 0 then E'\nok 30 membre sans second facteur : aucune ligne visible'
-                 else E'\nKO 30 membre sans second facteur : ' || v_n || ' lignes visibles' end;
+  r := r || case when v_n = 0 then E'\nok 30 session sans code email : aucune ligne visible'
+                 else E'\nKO 30 session sans code email : ' || v_n || ' lignes visibles' end;
   begin
-    insert into public.networks (name, name_key) values ('Sans MFA', 'x');
-    r := r || E'\nKO 31 membre sans second facteur : écriture acceptée';
+    insert into public.networks (name, name_key) values ('ZZTest sans code', 'x');
+    r := r || E'\nKO 31 session sans code email : écriture acceptée';
   exception when insufficient_privilege then
-    r := r || E'\nok 31 membre sans second facteur : écriture refusée';
+    r := r || E'\nok 31 session sans code email : écriture refusée';
   end;
   begin
     v_j := public.import_contacts('[]'::jsonb);
-    r := r || E'\nKO 32 membre sans second facteur : fonction acceptée';
+    r := r || E'\nKO 32 session sans code email : fonction acceptée';
   exception when insufficient_privilege then
-    r := r || E'\nok 32 membre sans second facteur : fonctions refusées';
+    r := r || E'\nok 32 session sans code email : fonctions refusées';
   end;
   reset role;
 
@@ -145,15 +149,23 @@ begin
   end;
   reset role;
 
-  -- ------------------------------------------------------------ membre avec second facteur (aal2)
-  perform set_config('request.jwt.claims', jsonb_build_object('sub', v_member, 'role', 'authenticated', 'aal', 'aal2', 'amr', v_amr, 'email', 't-membre@example.test')::text, true);
+  -- ------------------------------------------------------------ membre passé par le second facteur (code email puis application)
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', v_member, 'role', 'authenticated', 'aal', 'aal2', 'amr', '[{"method":"otp","timestamp":1},{"method":"totp","timestamp":2}]'::jsonb, 'email', 't-membre@example.test')::text, true);
   set local role authenticated;
-  select count(*) into v_n from public.network_overview;
-  r := r || case when v_n = 1 then E'\nok 40 membre : lit les réseaux' else E'\nKO 40 membre : réseaux visibles = ' || v_n end;
-  insert into public.networks (name, name_key) values ('Réseau du membre', 'x') returning id into v_other;
+  select count(*) into v_n from public.network_overview where id = v_net;
+  r := r || case when v_n = 1 then E'\nok 36 membre passé par le second facteur : accès conservé'
+                 else E'\nKO 36 membre passé par le second facteur : accès perdu' end;
+  reset role;
+
+  -- ------------------------------------------------------------ membre connecté par code email (réglage en vigueur)
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', v_member, 'role', 'authenticated', 'aal', 'aal1', 'amr', v_amr, 'email', 't-membre@example.test')::text, true);
+  set local role authenticated;
+  select count(*) into v_n from public.network_overview where id = v_net;
+  r := r || case when v_n = 1 then E'\nok 40 membre connecté par code email : lit les réseaux' else E'\nKO 40 membre : réseau d''essai visible = ' || v_n end;
+  insert into public.networks (name, name_key) values ('ZZTest Réseau du membre', 'x') returning id into v_other;
   update public.networks set name_key = 'FAUSSE CLE', next_step = 'Rappeler' where id = v_other;
   select name_key into v_txt from public.networks where id = v_other;
-  r := r || case when v_txt = 'RESEAU DU MEMBRE' then E'\nok 41 membre : crée et modifie un réseau, la clé ne se falsifie pas'
+  r := r || case when v_txt = 'ZZTEST RESEAU DU MEMBRE' then E'\nok 41 membre : crée et modifie un réseau, la clé ne se falsifie pas'
                  else E'\nKO 41 clé falsifiable : ' || v_txt end;
   delete from public.networks where id = v_other;
   select count(*) into v_n from public.networks where id = v_other;
@@ -208,8 +220,8 @@ begin
   end;
   reset role;
 
-  -- ------------------------------------------------------------ administrateur avec second facteur
-  perform set_config('request.jwt.claims', jsonb_build_object('sub', v_admin, 'role', 'authenticated', 'aal', 'aal2', 'amr', v_amr, 'email', 't-admin@example.test')::text, true);
+  -- ------------------------------------------------------------ administrateur connecté par code email
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', v_admin, 'role', 'authenticated', 'aal', 'aal1', 'amr', v_amr, 'email', 't-admin@example.test')::text, true);
   set local role authenticated;
   select count(*) into v_n from public.audit_log
    where table_name = 'networks' and action = 'update' and actor = v_member and actor_email = 't-membre@example.test' and changes ? 'next_step';
@@ -239,7 +251,7 @@ begin
   exception when check_violation then
     r := r || E'\nok 64 le dernier administrateur ne peut pas se supprimer';
   end;
-  insert into public.networks (name, name_key, aliases) values ('Master Pro', 'x', array['Cofaq']);
+  insert into public.networks (name, name_key, aliases) values ('ZZTest Enseigne Pro', 'x', array['ZZTest Centrale']);
   v_j := public.import_contacts(v_rows, '2026-11-12');
   r := r || case when v_j = '{"networks_created":2,"contacts_created":4,"contacts_updated":0}'::jsonb
                  then E'\nok 65 import : 4 contacts créés, 2 sociétés créées (variante d''accent fusionnée, alias reconnu)'
@@ -251,11 +263,11 @@ begin
   select string_agg(c.external_id || '=' || coalesce(n.name, '∅') || '/' || c.linkedin_bucket || '/' || coalesce(c.linkedin_checked_on::text, '∅'), ' ' order by c.external_id)
     into v_txt
     from public.contacts c left join public.networks n on n.id = c.network_id
-   where c.external_id like 'T_';
-  r := r || case when v_txt = 'T1=SYSTÈME U/en_poste/2026-11-12 T2=SYSTÈME U/non_retrouve/2026-11-12 T3=Master Pro/non_verifie/∅ T4=Nouvelle Enseigne/non_verifie/∅'
+   where c.external_id like 'ZZT_';
+  r := r || case when v_txt = 'ZZT1=ZZTEST SYSTÈME/en_poste/2026-11-12 ZZT2=ZZTEST SYSTÈME/non_retrouve/2026-11-12 ZZT3=ZZTest Enseigne Pro/non_verifie/∅ ZZT4=ZZTest Nouvelle/non_verifie/∅'
                  then E'\nok 67 import : rattachements et statuts LinkedIn conformes'
                  else E'\nKO 67 import : ' || v_txt end;
-  select contacts_total || '/' || contacts_en_poste into v_txt from public.network_overview where name_key = 'SYSTEME U';
+  select contacts_total || '/' || contacts_en_poste into v_txt from public.network_overview where name_key = 'ZZTEST SYSTEME';
   r := r || case when v_txt = '2/1' then E'\nok 68 vue des réseaux : compteurs de contacts justes' else E'\nKO 68 compteurs : ' || coalesce(v_txt, '∅') end;
   select count(*) into v_n from public.audit_log where action = 'import_contacts' and actor_email = 't-admin@example.test';
   r := r || case when v_n = 2 then E'\nok 69 import tracé dans le journal d''audit' else E'\nKO 69 traces d''import : ' || v_n end;
@@ -266,7 +278,7 @@ begin
 
   -- ------------------------------------------------------------ membre désactivé après coup
   update public.members set active = false where user_id = v_member;
-  perform set_config('request.jwt.claims', jsonb_build_object('sub', v_member, 'role', 'authenticated', 'aal', 'aal2', 'amr', v_amr, 'email', 't-membre@example.test')::text, true);
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', v_member, 'role', 'authenticated', 'aal', 'aal1', 'amr', v_amr, 'email', 't-membre@example.test')::text, true);
   set local role authenticated;
   select (select count(*) from public.networks) + (select count(*) from public.contacts) + (select count(*) from public.members) into v_n;
   r := r || case when v_n = 0 then E'\nok 80 membre désactivé : tout accès coupé immédiatement, même avec une session ouverte'

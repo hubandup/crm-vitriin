@@ -4,13 +4,21 @@
 
 ## Le principe
 
-Trois verrous, tous posés dans la base, donc impossibles à contourner depuis l'application :
+Deux verrous, tous deux posés dans la base, donc impossibles à contourner depuis l'application :
 
-1. une session ouverte par un code reçu par email ;
-2. un second facteur validé (application d'authentification) ;
-3. une ligne active dans la liste d'accès `public.members`.
+1. une session ouverte par un code à usage unique reçu par email ;
+2. une ligne active dans la liste d'accès `public.members`.
 
-S'il en manque un seul, la base ne renvoie aucune ligne et refuse toute écriture.
+S'il en manque un, la base ne renvoie aucune ligne et refuse toute écriture.
+
+Un troisième verrou existe et il est **suspendu depuis le 10 décembre 2026**, à la demande de Charles pour
+alléger la connexion : le second facteur (code d'une application d'authentification). Conséquence à avoir
+en tête : qui lit la boîte mail d'un membre peut entrer dans le CRM. La protection de ces boîtes mail
+(mot de passe solide, double authentification côté messagerie) compte donc double.
+
+Pour le rétablir, deux gestes à faire ensemble : passer `SECOND_FACTOR_REQUIRED` à `true` dans
+`lib/auth-config.ts`, et remettre la condition `aal2` dans la fonction `app.mfa_ok()` (le modèle est dans la
+migration `durcissement_sessions`). Les écrans et les facteurs déjà installés sont conservés.
 
 ## Les portes
 
@@ -21,7 +29,8 @@ S'il en manque un seul, la base ne renvoie aucune ligne et refuse toute écritur
 
 ### 2. Règles d'accès (RLS)
 - RLS active sur les sept tables. Le rôle anonyme n'a aucun droit, sur rien.
-- Verrou restrictif `mfa_required` sur chaque table : sans second facteur, zéro ligne.
+- Verrou restrictif `mfa_required` sur chaque table : sans session ouverte par un code email, zéro ligne.
+  C'est aussi là que se décide le second facteur quand il est exigé.
 - Les deux vues s'exécutent avec les droits de l'appelant (`security_invoker`).
 - Les droits par défaut du schéma sont retirés : une table créée plus tard naît fermée.
 
@@ -75,9 +84,9 @@ Supabase et refuse toutes les autres.
 | Types, lint, compilation | `npm run lint`, `npm run build` | Passé le 10 déc. 2026 |
 | Redirections sans session, en-têtes, jeton sur chaque script | Serveur lancé en local | Passé le 10 déc. 2026 |
 | Requête d'action venue d'un autre site | Serveur lancé en local | Refusée, le 10 déc. 2026 |
-| Règles de la base, rôle par rôle (41 essais) | `supabase/tests/securite.sql` | 41 sur 41 passés le 10 déc. 2026 |
+| Règles de la base, rôle par rôle | `supabase/tests/securite.sql` | 41 sur 41 le 10 déc. 2026, avant la suspension du second facteur. **À rejouer** avec la version mise à jour (42 essais) |
 | Conseils de sécurité Supabase | Advisors | Aucune alerte le 10 déc. 2026, après correctif du journal |
-| Connexion réelle, de bout en bout | Première connexion de Charles | À faire après mise en ligne |
+| Connexion réelle, de bout en bout | Première connexion de Charles | Réussie le 10 déc. 2026 (code email puis application), avant la suspension |
 | Fichiers de migration identiques à la base | Empreintes comparées une à une | Sept sur sept le 10 déc. 2026 |
 
 Le script d'essais ne laisse aucune trace : il se termine par une erreur volontaire qui annule tout,
@@ -85,8 +94,9 @@ et son rapport est dans le message d'erreur. Chaque ligne commence par « ok » 
 
 ## Risques qui restent
 
-- **Première connexion.** Tant qu'un invité n'a pas installé son second facteur, quelqu'un qui lirait
-  sa boîte mail pourrait l'installer à sa place. Parade : se connecter dès l'invitation.
+- **Boîte mail.** Second facteur suspendu : la boîte mail d'un membre est la seule clé d'entrée.
+  Parades : double authentification sur la messagerie, durée de session limitée, retrait immédiat de
+  l'accès en cas de doute (Réglages, Équipe).
 - **Lecture d'un fichier Excel.** L'import ouvre un fichier fourni par un administrateur, limité à 3 Mo
   et 5 000 lignes. Un fichier piégé pourrait ralentir le serveur, pas lire la base.
 - **Compte Supabase et compte Vercel.** Qui tient ces deux comptes tient tout. Double authentification

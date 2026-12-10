@@ -1,7 +1,7 @@
 # CRM Vitriin
 
 Le CRM commercial de Vitriin : réseaux, points de vente, contacts, déploiements.
-En ligne sur `crm.vitriin.com`. Accès sur invitation, double authentification obligatoire.
+En ligne sur `crm.vitriin.com`. Accès sur invitation, connexion par code à usage unique reçu par email.
 
 ## Pile technique
 
@@ -35,7 +35,7 @@ npm run build    # vérifie aussi les types
 
 | Dossier | Contenu |
 | --- | --- |
-| `app/connexion` | Code reçu par email, puis double authentification |
+| `app/connexion` | Code reçu par email (double authentification en réserve, voir `lib/auth-config.ts`) |
 | `app/(app)` | Les écrans, tous protégés |
 | `lib/auth.ts` | Garde appelée par chaque page et chaque action |
 | `lib/supabase` | Client serveur, cookie de session, en-têtes de sécurité |

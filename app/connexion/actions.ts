@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { SECOND_FACTOR_REQUIRED } from "@/lib/auth-config";
 import { createClient } from "@/lib/supabase/server";
 
 export type LoginState = {
@@ -33,7 +34,7 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
     if (error) {
       return { step: "code", email: email.data, error: "Code incorrect ou expiré." };
     }
-    redirect("/connexion/double-authentification");
+    redirect(SECOND_FACTOR_REQUIRED ? "/connexion/double-authentification" : "/reseaux");
   }
 
   // Même réponse que l'adresse soit invitée ou non : rien ne révèle qui a un accès.

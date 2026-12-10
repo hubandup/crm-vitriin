@@ -2,6 +2,18 @@
 
 Les changements, les corrections et les incidents, du plus récent au plus ancien.
 
+## 10 décembre 2026 · second facteur suspendu
+
+- Décision de Charles : la connexion se fait avec le seul code reçu par email, sans application
+  d'authentification, « pour le moment ».
+- Base : `app.mfa_ok()` n'exige plus le niveau `aal2` (migration `second_facteur_suspendu`). Elle exige
+  toujours une session ouverte par un code ou un lien reçu par email.
+- Application : un seul interrupteur, `SECOND_FACTOR_REQUIRED` dans `lib/auth-config.ts`, lu par le contrôle
+  d'entrée, la garde des pages et l'action de connexion. Les écrans de double authentification restent en place.
+- Essais de sécurité mis à jour (noms préfixés « ZZTest », indépendants des données). À rejouer : la
+  confirmation demandée par Supabase est restée sans réponse.
+- Première connexion réelle réussie plus tôt dans la journée, avec code email puis application.
+
 ## 10 décembre 2026 · création
 
 **Mis en place**

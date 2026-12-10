@@ -1,5 +1,6 @@
 import "server-only";
 import { redirect } from "next/navigation";
+import { SECOND_FACTOR_REQUIRED } from "@/lib/auth-config";
 import { createClient } from "@/lib/supabase/server";
 
 export type Member = {
@@ -10,7 +11,7 @@ export type Member = {
 };
 
 /**
- * Garde de chaque page et de chaque action : session vérifiée, second facteur validé,
+ * Garde de chaque page et de chaque action : session vérifiée, second facteur validé s'il est exigé,
  * personne présente et active dans la liste d'accès. La base refait ces contrôles (RLS).
  */
 export async function requireMember() {
@@ -19,7 +20,7 @@ export async function requireMember() {
   const claims = data?.claims;
 
   if (!claims) redirect("/connexion");
-  if (claims.aal !== "aal2") redirect("/connexion/double-authentification");
+  if (SECOND_FACTOR_REQUIRED && claims.aal !== "aal2") redirect("/connexion/double-authentification");
 
   const { data: member } = await supabase
     .from("members")

@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { SECOND_FACTOR_REQUIRED } from "@/lib/auth-config";
 import { COOKIE_NAME, hardenCookie, supabaseEnv } from "./shared";
 
 const LOGIN = "/connexion";
@@ -65,7 +66,7 @@ export async function updateSession(request: NextRequest) {
   let target: string | null = null;
   if (!claims) {
     if (!onLogin) target = LOGIN;
-  } else if (claims.aal !== "aal2") {
+  } else if (SECOND_FACTOR_REQUIRED && claims.aal !== "aal2") {
     if (!onMfa) target = MFA;
   } else if (onLogin || onMfa || path === "/") {
     target = HOME;
