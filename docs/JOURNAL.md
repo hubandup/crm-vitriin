@@ -37,6 +37,8 @@ Les changements, les corrections et les incidents, du plus récent au plus ancie
 
 **Données de départ**
 - Liste d'accès : Charles (administrateur), Vincent (membre).
+- Liste d'accès, ajout : `charles@hubandup.com` (administrateur), pour une première connexion sans attendre le SMTP.
+  Le service d'envoi intégré de Supabase n'écrit qu'aux membres de l'organisation, dont cette adresse est la seule.
 - Réseaux : Brisach, Jardival, Groupama, Master Pro (alias COFAQ), Utile, Coopérative U (alias Système U).
   Dates de fin de gratuité (Jardival) et de prix garanti (Brisach) reprises de la maquette, à confirmer.
 
