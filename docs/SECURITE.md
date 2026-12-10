@@ -55,18 +55,18 @@ S'il en manque un seul, la base ne renvoie aucune ligne et refuse toute écritur
 - Les actions refusent toute requête venue d'un autre site (contrôle d'origine de Next.js).
 - Les liens issus de fichiers importés (LinkedIn, email) ne sont affichés que s'ils ont la bonne forme.
 
-## Réglages à faire dans Supabase (une fois)
+## Réglages Supabase (menu Authentication du projet `crm-vitriin`)
 
-Menu Authentication du projet `crm-vitriin` :
+| Réglage | État au 10 déc. 2026 |
+| --- | --- |
+| Site URL `https://crm.vitriin.com`, aucune autre adresse de redirection | Fait |
+| Modèles « Magic link or OTP » et « Confirm sign up » : le code `{{ .Token }}` à la place du lien | Fait |
+| Fournisseurs : Email seul actif (ni Téléphone, ni Anonyme, ni fournisseur externe) | Vérifié |
+| SMTP propre (Brevo, par exemple) avec une adresse `@vitriin.com` | **À faire** |
+| Sessions : durée maximale de 7 jours, déconnexion après 24 heures d'inactivité | À faire |
 
-1. **Email, modèles « Magic Link » et « Confirm signup »** : remplacer le lien par le code `{{ .Token }}`.
-   Sans cela, l'email contient un lien au lieu du code à six chiffres attendu par l'écran de connexion.
-2. **SMTP** : brancher un expéditeur (Brevo, par exemple) avec une adresse `@vitriin.com`.
-   Obligatoire : sans cela, Supabase n'envoie de code qu'aux adresses membres de l'organisation Supabase
-   et refuse toutes les autres.
-3. **URL Configuration** : Site URL `https://crm.vitriin.com`, aucune autre adresse de redirection.
-4. **Sessions** : durée maximale de 7 jours et déconnexion après 24 heures d'inactivité.
-5. **Providers** : laisser Email seul actif. Ne pas activer Téléphone, Anonyme ni fournisseurs externes.
+Le SMTP est obligatoire : sans lui, Supabase n'envoie de code qu'aux adresses membres de l'organisation
+Supabase et refuse toutes les autres.
 
 ## Vérifications
 

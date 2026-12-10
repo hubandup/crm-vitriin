@@ -40,6 +40,14 @@ Les changements, les corrections et les incidents, du plus récent au plus ancie
 - Réseaux : Brisach, Jardival, Groupama, Master Pro (alias COFAQ), Utile, Coopérative U (alias Système U).
   Dates de fin de gratuité (Jardival) et de prix garanti (Brisach) reprises de la maquette, à confirmer.
 
+**Réglages hors dépôt**
+- DNS : `crm.vitriin.com` pointe sur Vercel (CNAME posé chez OVH).
+- Supabase, Authentication : Site URL passée à `https://crm.vitriin.com` ; modèles « Magic link or OTP » et
+  « Confirm sign up » réécrits en français avec le code à six chiffres, objet « Votre code de connexion au
+  CRM Vitriin ».
+- Restent à faire avant la première connexion : la variable `SUPABASE_PUBLISHABLE_KEY` dans Vercel et le
+  SMTP dans Supabase.
+
 **Pas encore fait**
 - Synchronisation des points de vente depuis l'application Vitriin et Stripe.
 - Vue calendrier des déploiements, présente sur la maquette.
