@@ -35,6 +35,7 @@ S'il en manque un seul, la base ne renvoie aucune ligne et refuse toute écritur
   ni aux points de vente, ni à l'import.
 - Il reste toujours au moins un administrateur actif : la base refuse de retirer le dernier.
 - Journal d'audit écrit par la base. Personne ne peut le modifier ni l'effacer, administrateurs compris.
+- La fonction qui inscrit un événement au journal est hors de portée de l'API et réservée aux administrateurs.
 
 ### 5. Inscription
 - Inscription fermée : la base refuse de créer un compte pour une adresse absente de la liste d'accès.
@@ -61,7 +62,8 @@ Menu Authentication du projet `crm-vitriin` :
 1. **Email, modèles « Magic Link » et « Confirm signup »** : remplacer le lien par le code `{{ .Token }}`.
    Sans cela, l'email contient un lien au lieu du code à six chiffres attendu par l'écran de connexion.
 2. **SMTP** : brancher un expéditeur (Brevo, par exemple) avec une adresse `@vitriin.com`.
-   Le service d'envoi par défaut est limité à quelques emails par heure.
+   Obligatoire : sans cela, Supabase n'envoie de code qu'aux adresses membres de l'organisation Supabase
+   et refuse toutes les autres.
 3. **URL Configuration** : Site URL `https://crm.vitriin.com`, aucune autre adresse de redirection.
 4. **Sessions** : durée maximale de 7 jours et déconnexion après 24 heures d'inactivité.
 5. **Providers** : laisser Email seul actif. Ne pas activer Téléphone, Anonyme ni fournisseurs externes.
@@ -73,21 +75,13 @@ Menu Authentication du projet `crm-vitriin` :
 | Types, lint, compilation | `npm run lint`, `npm run build` | Passé le 10 déc. 2026 |
 | Redirections sans session, en-têtes, jeton sur chaque script | Serveur lancé en local | Passé le 10 déc. 2026 |
 | Requête d'action venue d'un autre site | Serveur lancé en local | Refusée, le 10 déc. 2026 |
-| Règles de la base, rôle par rôle (41 essais) | `supabase/tests/securite.sql` | À lancer |
-| Conseils de sécurité Supabase | Advisors | Lancé le 10 déc. 2026 : un avertissement, correctif prêt (voir plus bas) |
+| Règles de la base, rôle par rôle (41 essais) | `supabase/tests/securite.sql` | 41 sur 41 passés le 10 déc. 2026 |
+| Conseils de sécurité Supabase | Advisors | Aucune alerte le 10 déc. 2026, après correctif du journal |
 | Connexion réelle, de bout en bout | Première connexion de Charles | À faire après mise en ligne |
+| Fichiers de migration identiques à la base | Empreintes comparées une à une | Sept sur sept le 10 déc. 2026 |
 
 Le script d'essais ne laisse aucune trace : il se termine par une erreur volontaire qui annule tout,
 et son rapport est dans le message d'erreur. Chaque ligne commence par « ok » ou « KO ».
-
-## Correctif en attente
-
-Le conseiller de sécurité Supabase signale que la fonction qui inscrit un événement au journal
-(`public.log_event`) est appelable par tout membre connecté. Un membre pourrait ajouter au journal de
-fausses lignes « application », signées de son nom, sans pouvoir modifier ni effacer les vraies.
-Le correctif est écrit dans `supabase/en-attente/journal_hors_api.sql` : la fonction quitte l'API et
-devient réservée aux administrateurs. Il supprime l'ancienne fonction, ce qui demande une validation
-dans Supabase. À appliquer avant d'inviter quelqu'un d'autre que Charles et Vincent.
 
 ## Risques qui restent
 

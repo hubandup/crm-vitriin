@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { z } from "zod";
-import { IconClose, IconSearch } from "@/components/icons";
+import { IconClose, IconPlus, IconSearch } from "@/components/icons";
 import { requireMember } from "@/lib/auth";
 import { fmtDate, fmtNumber, initials } from "@/lib/format";
 import { LINKEDIN, type LinkedinBucket } from "@/lib/types";
 import { one, safeEmail, safeLinkedin, telHref, withParams } from "@/lib/url";
+import { ContactForm } from "./ContactForm";
 
 export const metadata: Metadata = { title: "Contacts" };
 
@@ -62,6 +63,8 @@ export default async function ContactsPage({
   const bucket = BUCKETS.find((b) => b === one(params.statut));
   const networkId = z.uuid().safeParse(one(params.reseau));
   const ficheId = z.uuid().safeParse(one(params.fiche));
+  const creating = one(params.nouveau) === "1" && !ficheId.success;
+  const editing = one(params.edition) === "1" && ficheId.success;
   const page = Math.max(1, Math.min(10_000, Number.parseInt(one(params.page) ?? "1", 10) || 1));
   const from = (page - 1) * PAGE;
 
@@ -75,7 +78,7 @@ export default async function ContactsPage({
     );
   }
 
-  const [listRes, statsRes, networkRes, detailRes] = await Promise.all([
+  const [listRes, statsRes, networkRes, detailRes, choicesRes] = await Promise.all([
     query
       .order("company_name", { ascending: true, nullsFirst: false })
       .order("last_name", { ascending: true, nullsFirst: false })
@@ -89,6 +92,9 @@ export default async function ContactsPage({
     ficheId.success
       ? supabase.from("contacts").select(DETAIL).eq("id", ficheId.data).maybeSingle<Detail>()
       : Promise.resolve({ data: null }),
+    creating || editing
+      ? supabase.from("networks").select("id, name").order("name", { ascending: true }).returns<{ id: string; name: string }[]>()
+      : Promise.resolve({ data: null }),
   ]);
 
   const rows = listRes.data ?? [];
@@ -97,6 +103,7 @@ export default async function ContactsPage({
   const all = [...stats.values()].reduce((sum, n) => sum + n, 0);
   const pages = Math.max(1, Math.ceil(total / PAGE));
   const detail = detailRes.data;
+  const choices = choicesRes.data ?? [];
   const href = (patch: Record<string, string | undefined>) => withParams("/contacts", params, patch);
 
   return (
@@ -135,6 +142,10 @@ export default async function ContactsPage({
           {networkId.success ? <input type="hidden" name="reseau" value={networkId.data} /> : null}
           <input name="q" defaultValue={q} placeholder="Nom, société, email, fonction" aria-label="Rechercher un contact" maxLength={80} />
         </form>
+        <Link className="cap primary" href={href({ nouveau: "1", fiche: undefined, edition: undefined })} scroll={false}>
+          <IconPlus />
+          Nouveau contact
+        </Link>
       </div>
 
       {networkRes.data || q ? (
@@ -174,7 +185,7 @@ export default async function ContactsPage({
               {rows.map((c) => (
                 <tr key={c.id}>
                   <th scope="row">
-                    <Link className="rowlink" href={href({ fiche: c.id })} scroll={false}>
+                    <Link className="rowlink" href={href({ fiche: c.id, nouveau: undefined, edition: undefined })} scroll={false}>
                       <span className="avatar" aria-hidden="true">{initials(fullName(c))}</span>
                       <span>
                         <span className="nm">{fullName(c)}</span>
@@ -220,7 +231,7 @@ export default async function ContactsPage({
 
       {detail ? (
         <>
-          <Link className="veil" href={href({ fiche: undefined })} scroll={false} aria-label="Fermer la fiche" />
+          <Link className="veil" href={href({ fiche: undefined, edition: undefined })} scroll={false} aria-label="Fermer la fiche" />
           <div className="drawer glass" role="dialog" aria-label={`Fiche contact ${fullName(detail)}`}>
             <div className="drawer-head">
               <div className="drawer-id">
@@ -238,81 +249,123 @@ export default async function ContactsPage({
                   </div>
                 </div>
               </div>
-              <Link className="cap icon" href={href({ fiche: undefined })} scroll={false} aria-label="Fermer la fiche">
+              <Link className="cap icon" href={href({ fiche: undefined, edition: undefined })} scroll={false} aria-label="Fermer la fiche">
                 <IconClose />
               </Link>
             </div>
 
-            <div className="toolbar">
-              {safeEmail(detail.email) ? (
-                <a className="cap" href={`mailto:${detail.email}`}>Écrire</a>
-              ) : null}
-              {safeLinkedin(detail.linkedin_url) ? (
-                <a className="cap" href={safeLinkedin(detail.linkedin_url) ?? undefined} target="_blank" rel="noopener noreferrer">
-                  Profil LinkedIn
-                </a>
-              ) : null}
-              {detail.network_id ? (
-                <Link className="cap" href={`/reseaux?fiche=${detail.network_id}`}>Voir le réseau</Link>
-              ) : null}
+            {editing ? (
+              <ContactForm
+                contact={{
+                  id: detail.id,
+                  network_id: detail.network_id,
+                  first_name: detail.first_name,
+                  last_name: detail.last_name,
+                  job_title: detail.job_title,
+                  email: detail.email,
+                  phone: detail.phone,
+                  mobile: detail.mobile,
+                  notes: detail.notes,
+                }}
+                networks={choices}
+                cancelHref={href({ edition: undefined })}
+              />
+            ) : (
+              <>
+                <div className="toolbar">
+                  <Link className="cap" href={href({ edition: "1" })} scroll={false}>
+                    Modifier
+                  </Link>
+                  {safeEmail(detail.email) ? (
+                    <a className="cap" href={`mailto:${detail.email}`}>Écrire</a>
+                  ) : null}
+                  {safeLinkedin(detail.linkedin_url) ? (
+                    <a className="cap" href={safeLinkedin(detail.linkedin_url) ?? undefined} target="_blank" rel="noopener noreferrer">
+                      Profil LinkedIn
+                    </a>
+                  ) : null}
+                  {detail.network_id ? (
+                    <Link className="cap" href={`/reseaux?fiche=${detail.network_id}`}>Voir le réseau</Link>
+                  ) : null}
+                </div>
+
+                <section className="row-list" aria-label="Coordonnées">
+                  <div>
+                    <span>Email</span>
+                    <span>{detail.email ?? "—"}</span>
+                  </div>
+                  <div>
+                    <span>Téléphone</span>
+                    <span>{detail.phone ? <a className="link" href={telHref(detail.phone)}>{detail.phone}</a> : "—"}</span>
+                  </div>
+                  <div>
+                    <span>Mobile</span>
+                    <span>{detail.mobile ? <a className="link" href={telHref(detail.mobile)}>{detail.mobile}</a> : "—"}</span>
+                  </div>
+                  <div>
+                    <span>Adresse</span>
+                    <span>{[detail.street, [detail.postal_code, detail.city].filter(Boolean).join(" "), detail.country].filter(Boolean).join(", ") || "—"}</span>
+                  </div>
+                </section>
+
+                <section className="card" aria-label="Vérification LinkedIn">
+                  <h3>Vérification LinkedIn</h3>
+                  <div className="row-list">
+                    <div>
+                      <span>Constat</span>
+                      <span>{detail.linkedin_status ?? "Non vérifié"}</span>
+                    </div>
+                    <div>
+                      <span>Poste actuel</span>
+                      <span>{[detail.linkedin_title, detail.linkedin_company].filter(Boolean).join(" · ") || "—"}</span>
+                    </div>
+                    <div>
+                      <span>Toujours en marketing ou communication</span>
+                      <span>{detail.still_marketing === null ? "—" : detail.still_marketing ? "Oui" : "Non"}</span>
+                    </div>
+                    <div>
+                      <span>Fin de poste dans la société</span>
+                      <span>{detail.left_company ?? "—"}</span>
+                    </div>
+                    <div>
+                      <span>Fiabilité</span>
+                      <span>{[detail.reliability, detail.source].filter(Boolean).join(" · ") || "—"}</span>
+                    </div>
+                    <div>
+                      <span>Vérifié le</span>
+                      <span>{fmtDate(detail.linkedin_checked_on)}</span>
+                    </div>
+                  </div>
+                  {detail.remark ? <div className="sub" style={{ fontSize: 13.5, overflowWrap: "anywhere" }}>{detail.remark}</div> : null}
+                </section>
+
+                {detail.notes ? (
+                  <section className="card" aria-label="Notes">
+                    <h3>Notes</h3>
+                    <div style={{ whiteSpace: "pre-line", color: "var(--soft)", overflowWrap: "anywhere" }}>{detail.notes}</div>
+                  </section>
+                ) : null}
+              </>
+            )}
+          </div>
+        </>
+      ) : null}
+
+      {creating ? (
+        <>
+          <Link className="veil" href={href({ nouveau: undefined })} scroll={false} aria-label="Fermer" />
+          <div className="drawer glass" role="dialog" aria-label="Nouveau contact">
+            <div className="drawer-head">
+              <h2>Nouveau contact</h2>
+              <Link className="cap icon" href={href({ nouveau: undefined })} scroll={false} aria-label="Fermer">
+                <IconClose />
+              </Link>
             </div>
-
-            <section className="row-list" aria-label="Coordonnées">
-              <div>
-                <span>Email</span>
-                <span>{detail.email ?? "—"}</span>
-              </div>
-              <div>
-                <span>Téléphone</span>
-                <span>{detail.phone ? <a className="link" href={telHref(detail.phone)}>{detail.phone}</a> : "—"}</span>
-              </div>
-              <div>
-                <span>Mobile</span>
-                <span>{detail.mobile ? <a className="link" href={telHref(detail.mobile)}>{detail.mobile}</a> : "—"}</span>
-              </div>
-              <div>
-                <span>Adresse</span>
-                <span>{[detail.street, [detail.postal_code, detail.city].filter(Boolean).join(" "), detail.country].filter(Boolean).join(", ") || "—"}</span>
-              </div>
-            </section>
-
-            <section className="card" aria-label="Vérification LinkedIn">
-              <h3>Vérification LinkedIn</h3>
-              <div className="row-list">
-                <div>
-                  <span>Constat</span>
-                  <span>{detail.linkedin_status ?? "Non vérifié"}</span>
-                </div>
-                <div>
-                  <span>Poste actuel</span>
-                  <span>{[detail.linkedin_title, detail.linkedin_company].filter(Boolean).join(" · ") || "—"}</span>
-                </div>
-                <div>
-                  <span>Toujours en marketing ou communication</span>
-                  <span>{detail.still_marketing === null ? "—" : detail.still_marketing ? "Oui" : "Non"}</span>
-                </div>
-                <div>
-                  <span>Fin de poste dans la société</span>
-                  <span>{detail.left_company ?? "—"}</span>
-                </div>
-                <div>
-                  <span>Fiabilité</span>
-                  <span>{[detail.reliability, detail.source].filter(Boolean).join(" · ") || "—"}</span>
-                </div>
-                <div>
-                  <span>Vérifié le</span>
-                  <span>{fmtDate(detail.linkedin_checked_on)}</span>
-                </div>
-              </div>
-              {detail.remark ? <div className="sub" style={{ fontSize: 13.5, overflowWrap: "anywhere" }}>{detail.remark}</div> : null}
-            </section>
-
-            {detail.notes ? (
-              <section className="card" aria-label="Notes">
-                <h3>Notes</h3>
-                <div style={{ whiteSpace: "pre-line", color: "var(--soft)", overflowWrap: "anywhere" }}>{detail.notes}</div>
-              </section>
-            ) : null}
+            <ContactForm
+              networks={choices}
+              defaultNetworkId={networkId.success ? networkId.data : undefined}
+              cancelHref={href({ nouveau: undefined })}
+            />
           </div>
         </>
       ) : null}

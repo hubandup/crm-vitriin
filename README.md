@@ -41,7 +41,6 @@ npm run build    # vérifie aussi les types
 | `lib/supabase` | Client serveur, cookie de session, en-têtes de sécurité |
 | `supabase/migrations` | Schéma et règles d'accès de la base |
 | `supabase/tests/securite.sql` | Essais de sécurité à rejouer après chaque changement |
-| `supabase/en-attente` | Migrations écrites mais pas encore appliquées |
 | `docs/SECURITE.md` | Les portes fermées, les réglages à faire, les risques qui restent |
 | `docs/JOURNAL.md` | Journal des changements, corrections et incidents |
 

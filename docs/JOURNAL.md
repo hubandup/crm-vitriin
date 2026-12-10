@@ -8,7 +8,7 @@ Les changements, les corrections et les incidents, du plus récent au plus ancie
 - Projet Supabase `crm-vitriin` (Paris), séparé de la base de l'application Vitriin.
 - Schéma : équipe, journal d'audit, réseaux, points de vente, contacts, déploiements, notes.
 - Application : connexion par code reçu par email puis double authentification, Réseaux (vue d'ensemble,
-  tableau ou cartes, fiche latérale), Contacts (recherche, filtre LinkedIn, fiche latérale),
+  tableau ou cartes, fiche latérale), Contacts (recherche, filtre LinkedIn, fiche latérale, création et modification),
   Points de vente (filtres payeur et état), Déploiements (parcours en cinq étapes),
   Réglages (équipe, import Excel, journal d'audit).
 
@@ -26,14 +26,21 @@ Les changements, les corrections et les incidents, du plus récent au plus ancie
   (`durcissement_sessions`).
 - *Préchargements.* Le contrôle d'entrée ne passait pas sur les requêtes de préchargement. Il passe
   maintenant sur toutes les requêtes. La garde de chaque page couvrait déjà ce cas.
+- *Journal exposé par l'API.* Tout membre connecté pouvait ajouter de fausses lignes « application » au
+  journal, signées de son nom. Signalé par le conseiller de sécurité Supabase. Correctif : la fonction
+  quitte l'API et devient réservée aux administrateurs (`journal_hors_api`).
 
-**En attente de validation**
-- *Journal hors de l'API.* Correctif prêt dans `supabase/en-attente/journal_hors_api.sql`, non appliqué :
-  il supprime une fonction et Supabase demande une confirmation.
-- *Essais de sécurité en base.* Première passe interrompue par le défaut de casse, depuis corrigé.
-  Le script complet reste à rejouer.
+**Vérifié**
+- Essais de sécurité en base : 41 sur 41, aucune trace laissée.
+- Conseiller de sécurité Supabase : aucune alerte.
+- Les sept fichiers de migration du dépôt sont identiques à ce qui est appliqué en base.
+
+**Données de départ**
+- Liste d'accès : Charles (administrateur), Vincent (membre).
+- Réseaux : Brisach, Jardival, Groupama, Master Pro (alias COFAQ), Utile, Coopérative U (alias Système U).
+  Dates de fin de gratuité (Jardival) et de prix garanti (Brisach) reprises de la maquette, à confirmer.
 
 **Pas encore fait**
 - Synchronisation des points de vente depuis l'application Vitriin et Stripe.
 - Vue calendrier des déploiements, présente sur la maquette.
-- Création et modification d'un contact à la main.
+- Suppression d'un contact depuis l'écran (possible en base pour un administrateur).
