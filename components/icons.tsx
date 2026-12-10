@@ -97,3 +97,13 @@ export const IconDensity = () => (
     <path d="M12 3v7M9 7l3 3 3-3M12 21v-7M9 17l3-3 3 3" />
   </Icon>
 );
+export const IconTrash = () => (
+  <Icon size={16} width={1.8}>
+    <path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5" />
+  </Icon>
+);
+export const IconChevron = () => (
+  <Icon size={16} width={2}>
+    <path d="M6 9l6 6 6-6" />
+  </Icon>
+);

@@ -15,10 +15,10 @@ export const metadata: Metadata = { title: "Réseaux" };
 export default async function NetworksPage({
   searchParams,
 }: {
-  searchParams: Promise<{ fiche?: string; edition?: string; nouveau?: string }>;
+  searchParams: Promise<{ fiche?: string; nouveau?: string }>;
 }) {
   const params = await searchParams;
-  const { supabase } = await requireMember();
+  const { supabase, member, userId } = await requireMember();
 
   const [networksRes, statsRes] = await Promise.all([
     supabase.from("network_overview").select(NETWORK_COLUMNS).order("name", { ascending: true }).returns<Network[]>(),
@@ -58,7 +58,9 @@ export default async function NetworksPage({
       <Overview networks={networks} stats={stats} />
       <NetworksView networks={networks} />
 
-      {ficheId.success ? <Fiche supabase={supabase} id={ficheId.data} editing={params.edition === "1"} /> : null}
+      {ficheId.success ? (
+        <Fiche supabase={supabase} id={ficheId.data} viewer={{ userId, isAdmin: member.role === "admin" }} />
+      ) : null}
 
       {params.nouveau === "1" && !ficheId.success ? (
         <>

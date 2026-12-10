@@ -3,6 +3,7 @@
 -- Lecture : chaque ligne commence par « ok » ou « KO ». Un seul « KO » interdit la mise en ligne.
 -- Les essais n'utilisent que des noms préfixés « ZZTest » : ils passent quelle que soit la base, vide ou remplie.
 -- Réglage en vigueur : second facteur suspendu (voir docs/SECURITE.md). Les essais 30 à 36 décrivent ce réglage.
+-- Journal des réseaux : essais 44, 45, 52 à 55 et 71 à 73.
 do $test$
 declare
   r text := '';
@@ -12,6 +13,8 @@ declare
   v_inst uuid := '00000000-0000-0000-0000-000000000000';
   v_net uuid;
   v_other uuid;
+  v_note uuid;
+  v_note_admin uuid;
   v_n integer;
   v_j jsonb;
   v_txt text;
@@ -69,6 +72,7 @@ begin
   r := r || case when v_txt = 'ZZTest Dépôt|ZZTEST DEPOT' then E'\nok 05 nom nettoyé et clé recalculée par la base'
                  else E'\nKO 05 clé de réseau : ' || v_txt end;
   insert into public.contacts (network_id, first_name, last_name) values (v_net, 'Jean', 'Essai');
+  insert into public.journal_entries (network_id, label, author_id) values (v_net, 'Note de l''administrateur', v_admin) returning id into v_note_admin;
 
   -- ------------------------------------------------------------ visiteur anonyme
   set local role anon;
@@ -176,19 +180,38 @@ begin
   exception when insufficient_privilege then
     r := r || E'\nok 43 membre : ne peut pas créer au nom d''un autre';
   end;
-  insert into public.journal_entries (network_id, label) values (v_other, 'Note d''essai');
+  insert into public.journal_entries (network_id, label) values (v_other, 'Note d''essai') returning id into v_note;
   begin
     insert into public.journal_entries (network_id, label, author_id) values (v_other, 'Fausse signature', v_admin);
     r := r || E'\nKO 44 membre : note signée d''un autre acceptée';
   exception when insufficient_privilege then
     r := r || E'\nok 44 membre : ajoute une note, ne peut pas signer pour un autre';
   end;
+  update public.journal_entries set label = 'Note corrigée', happened_on = '2026-12-01' where id = v_note;
+  select label || '|' || happened_on into v_txt from public.journal_entries where id = v_note;
+  r := r || case when v_txt = 'Note corrigée|2026-12-01' then E'\nok 45 membre : corrige sa propre note'
+                 else E'\nKO 45 membre : sa note ne se corrige pas (' || coalesce(v_txt, '∅') || ')' end;
   begin
-    update public.journal_entries set label = 'Réécrit' where network_id = v_other;
-    r := r || E'\nKO 45 membre : note réécrite';
+    update public.journal_entries set author_id = v_admin where id = v_note;
+    r := r || E'\nKO 52 membre : a changé l''auteur d''une note';
   exception when insufficient_privilege then
-    r := r || E'\nok 45 membre : une note ne se réécrit pas';
+    r := r || E'\nok 52 membre : l''auteur d''une note ne se change pas';
   end;
+  begin
+    update public.journal_entries set network_id = v_net where id = v_note;
+    r := r || E'\nKO 53 membre : a déplacé une note vers un autre réseau';
+  exception when insufficient_privilege then
+    r := r || E'\nok 53 membre : une note ne change pas de réseau';
+  end;
+  update public.journal_entries set label = 'Réécrit par un autre' where id = v_note_admin;
+  delete from public.journal_entries where id = v_note_admin;
+  select count(*) into v_n from public.journal_entries where id = v_note_admin and label = 'Note de l''administrateur';
+  r := r || case when v_n = 1 then E'\nok 54 membre : ne corrige ni ne supprime la note d''un autre'
+                 else E'\nKO 54 membre : la note d''un autre a été touchée' end;
+  insert into public.journal_entries (network_id, label) values (v_other, 'Note à jeter');
+  delete from public.journal_entries where network_id = v_other and label = 'Note à jeter';
+  select count(*) into v_n from public.journal_entries where network_id = v_other;
+  r := r || case when v_n = 1 then E'\nok 55 membre : supprime sa propre note' else E'\nKO 55 membre : notes restantes = ' || v_n end;
   begin
     insert into public.members (email, role) values ('complice@example.test', 'admin');
     r := r || E'\nKO 46 membre : a pu inviter quelqu''un';
@@ -271,6 +294,17 @@ begin
   r := r || case when v_txt = '2/1' then E'\nok 68 vue des réseaux : compteurs de contacts justes' else E'\nKO 68 compteurs : ' || coalesce(v_txt, '∅') end;
   select count(*) into v_n from public.audit_log where action = 'import_contacts' and actor_email = 't-admin@example.test';
   r := r || case when v_n = 2 then E'\nok 69 import tracé dans le journal d''audit' else E'\nKO 69 traces d''import : ' || v_n end;
+  update public.journal_entries set label = 'Corrigée par l''administrateur' where id = v_note;
+  select count(*) into v_n from public.journal_entries where id = v_note and label = 'Corrigée par l''administrateur' and author_id = v_member;
+  r := r || case when v_n = 1 then E'\nok 71 administrateur : corrige la note d''un membre, l''auteur reste le membre'
+                 else E'\nKO 71 administrateur : correction refusée ou auteur modifié' end;
+  delete from public.journal_entries where id = v_note;
+  select count(*) into v_n from public.journal_entries where id = v_note;
+  r := r || case when v_n = 0 then E'\nok 72 administrateur : supprime la note d''un membre' else E'\nKO 72 administrateur : suppression refusée' end;
+  select count(*) filter (where action = 'update') || '/' || count(*) filter (where action = 'delete') into v_txt
+    from public.audit_log where table_name = 'journal_entries' and row_id = v_note;
+  r := r || case when v_txt = '2/1' then E'\nok 73 journal d''audit : corrections et suppression de la note tracées'
+                 else E'\nKO 73 traces de la note (corrections/suppressions) : ' || coalesce(v_txt, '∅') end;
   delete from public.networks where id = v_other;
   select count(*) into v_n from public.networks where id = v_other;
   r := r || case when v_n = 0 then E'\nok 70 administrateur : peut supprimer un réseau' else E'\nKO 70 administrateur : suppression refusée' end;

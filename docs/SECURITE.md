@@ -37,11 +37,15 @@ migration `durcissement_sessions`). Les écrans et les facteurs déjà installé
 ### 3. Propriété des données
 - Les identifiants sont des UUID aléatoires.
 - Une note est signée par la base du nom de son auteur. Signer pour un autre est refusé.
+- Une note se corrige ou se supprime par son auteur ou par un administrateur, personne d'autre. Seuls son
+  texte et sa date sont modifiables : la base refuse de changer l'auteur ou le réseau d'une note.
+  Chaque correction et chaque suppression sont inscrites au journal d'audit.
 - La clé de rapprochement d'un réseau est recalculée par la base à chaque écriture.
 
 ### 4. Administration
-- Deux rôles : administrateur et membre. Les membres ne suppriment rien et ne touchent ni à l'équipe,
-  ni aux points de vente, ni à l'import.
+- Deux rôles : administrateur et membre. Les membres ne suppriment rien, sauf leurs propres notes, et ne
+  touchent ni à l'équipe, ni aux points de vente, ni à l'import. Supprimer un contact ou un réseau reste
+  réservé aux administrateurs.
 - Il reste toujours au moins un administrateur actif : la base refuse de retirer le dernier.
 - Journal d'audit écrit par la base. Personne ne peut le modifier ni l'effacer, administrateurs compris.
 - La fonction qui inscrit un événement au journal est hors de portée de l'API et réservée aux administrateurs.
@@ -84,10 +88,11 @@ Supabase et refuse toutes les autres.
 | Types, lint, compilation | `npm run lint`, `npm run build` | Passé le 10 déc. 2026 |
 | Redirections sans session, en-têtes, jeton sur chaque script | Serveur lancé en local | Passé le 10 déc. 2026 |
 | Requête d'action venue d'un autre site | Serveur lancé en local | Refusée, le 10 déc. 2026 |
-| Règles de la base, rôle par rôle | `supabase/tests/securite.sql` | 41 sur 41 le 10 déc. 2026, avant la suspension du second facteur. **À rejouer** avec la version mise à jour (42 essais) |
-| Conseils de sécurité Supabase | Advisors | Aucune alerte le 10 déc. 2026, après correctif du journal |
+| Règles de la base, rôle par rôle | `supabase/tests/securite.sql` | 49 sur 49 le 10 déc. 2026, second facteur suspendu et journal corrigeable compris. Aucune trace laissée |
+| Conseils de sécurité Supabase | Advisors | Le 10 déc. 2026 : une remarque, « Leaked Password Protection Disabled ». Sans effet ici, le CRM n'accepte aucun mot de passe (la base les efface et ferme les données aux sessions ouvertes par mot de passe). Réglage à activer dans Supabase si l'on veut zéro remarque |
 | Connexion réelle, de bout en bout | Première connexion de Charles | Réussie le 10 déc. 2026 (code email puis application), avant la suspension |
-| Fichiers de migration identiques à la base | Empreintes comparées une à une | Sept sur sept le 10 déc. 2026 |
+| Fichiers de migration identiques à la base | Empreintes comparées une à une | Neuf sur neuf le 10 déc. 2026 |
+| Fiche réseau : clic, enregistrement, refus, annulation, date incomplète | Navigateur piloté en local sur des données d'exemple | Passé le 10 déc. 2026 |
 
 Le script d'essais ne laisse aucune trace : il se termine par une erreur volontaire qui annule tout,
 et son rapport est dans le message d'erreur. Chaque ligne commence par « ok » ou « KO ».

@@ -126,3 +126,48 @@ export const POS_ACTIVATION: Record<PointOfSale["activation"], string> = {
   comptes_connectes: "Comptes connectés",
   suspendu: "Suspendu",
 };
+
+/** Constats de la vérification LinkedIn, tels qu'écrits dans les fichiers importés (le statut résumé en découle). */
+export const LINKEDIN_STATUSES = [
+  "Toujours en poste (même entreprise, même fonction)",
+  "Même entreprise, a changé de fonction",
+  "A quitté l'entreprise, toujours en marketing/com",
+  "A quitté l'entreprise, hors marketing/com",
+  "A quitté l'entreprise, sans poste actuel affiché",
+  "Autre entreprise, hors marketing/com",
+  "Profil trouvé, situation à confirmer",
+  "Non identifié (seulement des homonymes)",
+  "Introuvable sur LinkedIn",
+  "Pas de nom de contact dans le fichier",
+] as const;
+
+/** Formules proposées dans la fiche réseau. La saisie libre reste possible. */
+export const FORMULES = ["Lancement", "Standard", "Offert 1 an", "Offert", "Test"] as const;
+
+/** Contact tel qu'affiché et modifié dans la fiche réseau. */
+export type CardContact = {
+  id: string;
+  first_name: string | null;
+  last_name: string | null;
+  job_title: string | null;
+  email: string | null;
+  phone: string | null;
+  mobile: string | null;
+  notes: string | null;
+  linkedin_url: string | null;
+  linkedin_status: string | null;
+  linkedin_bucket: LinkedinBucket;
+  linkedin_title: string | null;
+  linkedin_company: string | null;
+  still_marketing: boolean | null;
+};
+
+/** Note du journal, avec son auteur. */
+export type CardNote = {
+  id: string;
+  happened_on: string;
+  label: string;
+  author_id: string | null;
+  /** Nom complet de l'auteur, ou null si le compte n'existe plus ou si la note vient d'un import. */
+  author_name: string | null;
+};

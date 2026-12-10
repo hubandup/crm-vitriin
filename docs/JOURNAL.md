@@ -2,6 +2,49 @@
 
 Les changements, les corrections et les incidents, du plus récent au plus ancien.
 
+## 10 décembre 2026 · fiche réseau modifiable d'un clic
+
+Demande de Charles : tout se passe dans la fiche du réseau, sans bouton « Modifier » ni renvoi vers une autre page.
+
+**Changé**
+- Fiche réseau : chaque texte se modifie en cliquant dessus (nom, secteur, raison sociale, dernière action,
+  prochaine étape, tarifs, échéances, parrainage, notes). Les pastilles Statut et Formule ouvrent une liste ;
+  la formule accepte aussi une saisie libre. Entrée ou sortie du champ enregistre, Échap annule.
+- Restent en lecture seule : les points de vente signés et potentiels, et les montants calculés par la base
+  (abonnement facturé, valeur catalogue, compteurs de contacts). Les points de vente se saisissent à la création.
+- Contacts : gérés dans la fiche. Ajout, modification champ par champ, champs LinkedIn (profil, constat,
+  poste actuel, entreprise actuelle, toujours en marketing ou communication), suppression pour les administrateurs.
+  Le bouton « Voir les contacts » disparaît.
+- Journal : chaque note affiche son auteur (pastille aux initiales, prénom et nom). L'auteur d'une note et les
+  administrateurs peuvent la corriger et la supprimer.
+- Un montant avec centimes s'affiche avec ses centimes (39,50 €) au lieu d'être arrondi.
+
+**Remplacé**
+- Le formulaire complet de modification d'un réseau et son action `saveNetwork` : le formulaire ne sert plus
+  qu'à la création (`createNetwork`), avec l'essentiel. Les modifications passent par `updateNetworkField`,
+  qui n'accepte qu'une liste fermée de champs.
+
+**Base**
+- Migration `journal_corrigeable` : droit de modifier le texte et la date d'une note, pour son auteur ou un
+  administrateur ; suppression ouverte à l'auteur. L'auteur et le réseau d'une note restent intouchables.
+
+**Corrigé en cours de route**
+- Une date à moitié tapée vaut « vide » pour le navigateur : sortir du champ aurait effacé la date en place.
+  Le champ refuse maintenant d'enregistrer une saisie incomplète.
+- Après un refus d'enregistrement, le champ perdait la main et Échap ne répondait plus. La main lui est rendue.
+
+**Vérifié**
+- Lint, types, compilation.
+- Essais de sécurité en base : 49 sur 49 (sept nouveaux, sur le journal), aucune trace laissée.
+- Les neuf fichiers de migration du dépôt sont identiques à ce qui est appliqué en base.
+- Fiche pilotée dans un navigateur en local, sur des données d'exemple : ouverture des champs, listes,
+  enregistrement, refus, annulation, vue membre sans les suppressions réservées.
+
+**Pas fait**
+- Photo de profil : il n'existe pas encore de photo dans le CRM, l'auteur d'une note est représenté par ses initiales.
+- Le conseiller Supabase signale la protection contre les mots de passe compromis comme désactivée. Sans effet
+  ici (aucun mot de passe accepté), réglage à activer dans Supabase pour revenir à zéro remarque.
+
 ## 10 décembre 2026 · second facteur suspendu
 
 - Décision de Charles : la connexion se fait avec le seul code reçu par email, sans application
@@ -10,8 +53,8 @@ Les changements, les corrections et les incidents, du plus récent au plus ancie
   toujours une session ouverte par un code ou un lien reçu par email.
 - Application : un seul interrupteur, `SECOND_FACTOR_REQUIRED` dans `lib/auth-config.ts`, lu par le contrôle
   d'entrée, la garde des pages et l'action de connexion. Les écrans de double authentification restent en place.
-- Essais de sécurité mis à jour (noms préfixés « ZZTest », indépendants des données). À rejouer : la
-  confirmation demandée par Supabase est restée sans réponse.
+- Essais de sécurité mis à jour (noms préfixés « ZZTest », indépendants des données). Rejoués le soir même
+  avec la fiche modifiable d'un clic : voir l'entrée ci-dessus.
 - Première connexion réelle réussie plus tôt dans la journée, avec code email puis application.
 
 ## 10 décembre 2026 · création
@@ -65,4 +108,3 @@ Les changements, les corrections et les incidents, du plus récent au plus ancie
 **Pas encore fait**
 - Synchronisation des points de vente depuis l'application Vitriin et Stripe.
 - Vue calendrier des déploiements, présente sur la maquette.
-- Suppression d'un contact depuis l'écran (possible en base pour un administrateur).
