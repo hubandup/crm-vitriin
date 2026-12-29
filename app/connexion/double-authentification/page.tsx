@@ -17,15 +17,14 @@ export default async function MfaPage() {
 
   return (
     <div className="wallpaper auth">
-      <main className="auth-card glass">
-        <div className="brand">
-          <Image src="/ico_vitriin.png" alt="" width={38} height={38} />
-          <div>
-            <strong>Vitriin CRM</strong>
-            <span>Espace commercial</span>
-          </div>
+      <main className="auth-card">
+        <div className="auth-ring" aria-hidden="true">
+          <span>
+            <Image src="/ico_vitriin.png" alt="" width={46} height={46} />
+          </span>
         </div>
-        <div>
+        <div className="auth-head">
+          <span className="mono">Vitriin CRM · Espace commercial</span>
           <h1>Double authentification</h1>
           <p>{factorId ? "Saisis le code de ton application." : "Une étape de sécurité, à faire une seule fois."}</p>
         </div>

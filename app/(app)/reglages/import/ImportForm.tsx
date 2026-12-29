@@ -41,7 +41,7 @@ export function ImportForm() {
       {s ? (
         <div className="card">
           <h3>{state.result ? "Ce qui a été importé" : "Ce que contient le fichier"}</h3>
-          <div className="figs">
+          <div className="figs screen">
             <div className="fig">
               <span className="sub">Lignes lues</span>
               <b>{fmtNumber(s.read)}</b>

@@ -110,11 +110,10 @@ export function NetworksView({ networks }: { networks: Network[] }) {
         </span>
         <button
           type="button"
-          className={dense ? "seg on" : "seg"}
+          className={dense ? "cap small icon on" : "cap small icon"}
           aria-label="Lignes compactes"
           aria-pressed={dense}
           onClick={() => setDense((d) => !d)}
-          style={{ border: "1px solid rgba(255,255,255,.14)", padding: "0 11px" }}
         >
           <IconDensity />
         </button>
@@ -172,8 +171,8 @@ export function NetworksView({ networks }: { networks: Network[] }) {
                       </span>
                     </td>
                     <td>
-                      <span className="status">
-                        <span className="meter" style={{ flex: "0 0 70px", height: 5 }} aria-hidden="true">
+                      <span className="pos">
+                        <span className="meter brand-fill" style={{ flex: "0 0 70px" }} aria-hidden="true">
                           <span style={{ width: `${posPercent(n)}%` }} />
                         </span>
                         <span className={n.pos_signed || n.pos_potential ? undefined : "muted"}>{posLabel(n)}</span>
@@ -238,7 +237,7 @@ export function NetworksView({ networks }: { networks: Network[] }) {
                 <div className="bar-row">
                   <span className="sub">Points de vente</span>
                   <span className="sub">{posLabel(n)}</span>
-                  <span className="meter" style={{ height: 5 }} aria-hidden="true">
+                  <span className="meter brand-fill" aria-hidden="true">
                     <span style={{ width: `${posPercent(n)}%` }} />
                   </span>
                 </div>

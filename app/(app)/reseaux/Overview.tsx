@@ -1,32 +1,30 @@
-import { fmtEuros, fmtMonth, fmtNumber, initials } from "@/lib/format";
-import { LINKEDIN, POS_TARGET, type LinkedinBucket, type Network } from "@/lib/types";
-
-const BUBBLE_SPOTS = [
-  { left: 78, top: 40, size: 92, font: 24, tone: "white" },
-  { left: 176, top: 56, size: 64, font: 17, tone: "white" },
-  { left: 20, top: 62, size: 52, font: 14.5, tone: "white" },
-  { left: 52, top: 128, size: 44, font: 13, tone: "clear" },
-  { left: 130, top: 140, size: 44, font: 13, tone: "clear" },
-] as const;
+import { Gauge } from "@/components/Gauge";
+import { fmtDate, fmtEuros, fmtNumber } from "@/lib/format";
+import { LINKEDIN, POS_TARGET, STATUS, type LinkedinBucket, type Network } from "@/lib/types";
 
 const BUCKET_ORDER: LinkedinBucket[] = ["en_poste", "non_retrouve", "parti", "a_confirmer", "non_verifie"];
 
+const plural = (n: number, one: string, many: string) => `${fmtNumber(n)} ${n > 1 ? many : one}`;
+
+/** Les trois « écrans » en tête de la page Réseaux : points de vente et objectif, abonnements et échéances, contacts. */
 export function Overview({ networks, stats }: { networks: Network[]; stats: { linkedin_bucket: LinkedinBucket; total: number }[] }) {
   const active = networks.filter((n) => n.status === "client" || n.status === "test_en_cours");
   const posSigned = active.reduce((sum, n) => sum + n.pos_signed, 0);
-  const top = [...active].sort((a, b) => b.pos_signed - a.pos_signed).slice(0, BUBBLE_SPOTS.length);
-  const others = networks.length - top.length;
+  const top = [...active].sort((a, b) => b.pos_signed - a.pos_signed).slice(0, 3);
   const clients = networks.filter((n) => n.status === "client");
+  const inProgress = networks.filter((n) => STATUS[n.status].group === "cours").length;
+  const progress = Math.min(100, Math.round((posSigned / POS_TARGET) * 100));
 
   const billed = clients.reduce((sum, n) => sum + n.billed_monthly_cents, 0);
   const offered = clients.reduce((sum, n) => sum + (n.catalog_monthly_cents - n.billed_monthly_cents), 0);
+  const billedNames = clients.filter((n) => n.billed_monthly_cents > 0).map((n) => n.name);
 
   const deadlines = networks
     .flatMap((n) => [
-      n.free_until ? { name: n.name, date: n.free_until } : null,
-      n.price_guaranteed_until ? { name: n.name, date: n.price_guaranteed_until } : null,
+      n.free_until ? { name: n.name, date: n.free_until, kind: "Fin de gratuité" } : null,
+      n.price_guaranteed_until ? { name: n.name, date: n.price_guaranteed_until, kind: "Prix garanti" } : null,
     ])
-    .filter((d): d is { name: string; date: string } => d !== null)
+    .filter((d): d is { name: string; date: string; kind: string } => d !== null)
     .sort((a, b) => a.date.localeCompare(b.date));
 
   const contactsTotal = stats.reduce((sum, s) => sum + s.total, 0);
@@ -36,83 +34,81 @@ export function Overview({ networks, stats }: { networks: Network[]; stats: { li
 
   return (
     <div className="bento">
-      <section className="hero" aria-label="Points de vente signés ou en test">
-        <div className="hero-text">
-          <div>Points de vente signés ou en test</div>
-          <div>
-            <div className="hero-number">{fmtNumber(posSigned)}</div>
-            <div style={{ marginTop: 6 }}>
-              {top.length > 0 ? top.map((n) => `${n.name} ${fmtNumber(n.pos_signed)}`).join(" · ") : "Aucun réseau signé pour l'instant"}
-            </div>
-            <div style={{ marginTop: 6, fontSize: 13.5, fontWeight: 400 }}>Objectif 2027 : {fmtNumber(POS_TARGET)} points de vente</div>
+      <section className="device wide" aria-label="Points de vente signés ou en test">
+        <div className="screen">
+          <span className="mono">Points de vente · signés ou en test</span>
+          <div className="big">{fmtNumber(posSigned)}</div>
+          <div className="strong">
+            {top.length > 0 ? top.map((n) => `${n.name} ${fmtNumber(n.pos_signed)}`).join(" · ") : "Aucun réseau signé pour l'instant"}
+          </div>
+          <div className="sub">
+            {plural(clients.length, "réseau client", "réseaux clients")}, {fmtNumber(inProgress)} en cours
           </div>
         </div>
-        <div className="bubbles" aria-hidden="true">
-          <span className="hero-badge">
-            <span className="dot" style={{ background: "#5ebca3", width: 7, height: 7 }} />
-            {fmtNumber(clients.length)} {clients.length > 1 ? "réseaux clients" : "réseau client"}
-          </span>
-          {top.map((n, i) => {
-            const spot = BUBBLE_SPOTS[i];
-            return (
-              <span
-                key={n.id}
-                className={`bub ${spot.tone}`}
-                style={{ left: spot.left, top: spot.top, width: spot.size, height: spot.size, fontSize: spot.font }}
-              >
-                {initials(n.name)}
-              </span>
-            );
-          })}
-          {others > 0 ? (
-            <span className="bub dark" style={{ left: 190, top: 132, width: 52, height: 52, fontSize: 12.5 }}>
-              +{fmtNumber(others)}
+        <div className="gauge-block">
+          <div className="device-head">
+            <span className="mono">Objectif 2027</span>
+            <span className="mono">
+              {fmtNumber(posSigned)} / {fmtNumber(POS_TARGET)} · {progress} %
             </span>
-          ) : null}
+          </div>
+          <Gauge
+            percent={progress}
+            label={`${fmtNumber(posSigned)} points de vente sur ${fmtNumber(POS_TARGET)}, soit ${progress} % de l'objectif 2027`}
+          />
         </div>
       </section>
 
-      <section className="card stat" aria-label="Contacts par statut LinkedIn" style={{ flex: "1 1 276px" }}>
-        <div className="stat-label">Contacts par statut LinkedIn</div>
-        {contactsTotal === 0 ? (
-          <div className="muted">Aucun contact importé pour l&apos;instant.</div>
-        ) : (
-          <div className="bars">
-            {buckets.map((b) => (
-              <div className="bar-row" key={b.key}>
-                <span>{LINKEDIN[b.key].label}</span>
-                <span className="strong">{fmtNumber(b.total)}</span>
-                <span className="meter" aria-hidden="true">
-                  <span style={{ width: `${Math.round((b.total / contactsTotal) * 100)}%`, background: LINKEDIN[b.key].dot }} />
+      <section className="device" aria-label="Abonnements mensuels">
+        <div className="screen">
+          <span className="mono">Abonnements · HT par mois</span>
+          <div className="stat-value">{fmtEuros(billed)}</div>
+          <div className="strong">
+            Facturés chaque mois{billedNames.length > 0 && billedNames.length <= 2 ? ` · ${billedNames.join(", ")}` : ""}
+          </div>
+          <div className="split">
+            <span className="muted">Offerts en ce moment</span>
+            <span className="strong">{fmtEuros(offered)}</span>
+          </div>
+        </div>
+        {deadlines.length > 0 ? (
+          <div className="chips">
+            {deadlines.slice(0, 2).map((d) => (
+              <div className="chip" key={`${d.kind}-${d.name}`}>
+                <span className="mono">{d.kind}</span>
+                <span>
+                  {d.name} · {fmtDate(d.date)}
                 </span>
               </div>
             ))}
+            {deadlines.length > 2 ? <span className="sub">{plural(deadlines.length - 2, "autre échéance", "autres échéances")} à surveiller</span> : null}
           </div>
-        )}
+        ) : null}
       </section>
 
-      <div className="stack">
-        <section className="card stat" aria-label="Abonnements mensuels">
-          <div className="stat-label">Abonnements mensuels</div>
-          <div>
-            <span className="stat-value">{fmtEuros(billed)}</span> <span className="sub">HT</span>
+      <section className="device" aria-label="Contacts par statut LinkedIn">
+        <div className="screen">
+          <div className="device-head">
+            <span className="mono">Contacts · statut LinkedIn</span>
+            <span className="mono">{fmtNumber(contactsTotal)}</span>
           </div>
-          <div className="sub">{offered > 0 ? `${fmtEuros(offered)} offerts en ce moment` : "Aucune remise en cours"}</div>
-        </section>
-        <section className="card stat" aria-label="Échéances à surveiller">
-          <div className="stat-label">Échéances à surveiller</div>
-          <div className="stat-value">{fmtNumber(deadlines.length)}</div>
-          <div>
-            {deadlines[0] ? (
-              <span className="pill late">
-                {deadlines[0].name} · {fmtMonth(deadlines[0].date)}
-              </span>
-            ) : (
-              <span className="sub">Aucune date saisie</span>
-            )}
-          </div>
-        </section>
-      </div>
+          {contactsTotal === 0 ? (
+            <div className="muted">Aucun contact importé pour l&apos;instant.</div>
+          ) : (
+            <div className="bars">
+              {buckets.map((b) => (
+                <div className="bar-row" key={b.key}>
+                  <span>{LINKEDIN[b.key].label}</span>
+                  <b>{fmtNumber(b.total)}</b>
+                  <span className="meter" aria-hidden="true">
+                    <span style={{ width: `${Math.max(1, Math.round((b.total / contactsTotal) * 100))}%` }} />
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
     </div>
   );
 }

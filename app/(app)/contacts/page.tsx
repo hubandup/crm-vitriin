@@ -232,7 +232,7 @@ export default async function ContactsPage({
       {detail ? (
         <>
           <Link className="veil" href={href({ fiche: undefined, edition: undefined })} scroll={false} aria-label="Fermer la fiche" />
-          <div className="drawer glass" role="dialog" aria-label={`Fiche contact ${fullName(detail)}`}>
+          <div className="drawer" role="dialog" aria-label={`Fiche contact ${fullName(detail)}`}>
             <div className="drawer-head">
               <div className="drawer-id">
                 <span className="avatar lg" aria-hidden="true">{initials(fullName(detail))}</span>
@@ -354,7 +354,7 @@ export default async function ContactsPage({
       {creating ? (
         <>
           <Link className="veil" href={href({ nouveau: undefined })} scroll={false} aria-label="Fermer" />
-          <div className="drawer glass" role="dialog" aria-label="Nouveau contact">
+          <div className="drawer" role="dialog" aria-label="Nouveau contact">
             <div className="drawer-head">
               <h2>Nouveau contact</h2>
               <Link className="cap icon" href={href({ nouveau: undefined })} scroll={false} aria-label="Fermer">

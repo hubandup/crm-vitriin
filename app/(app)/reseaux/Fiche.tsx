@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import Link from "next/link";
 import { Editable } from "@/components/Editable";
+import { StepGauge } from "@/components/Gauge";
 import { IconClose } from "@/components/icons";
 import { eurosInput, fmtDate, fmtEuros, fmtNumber, initials } from "@/lib/format";
 import {
@@ -99,7 +100,7 @@ export async function Fiche({
   return (
     <>
       <Link className="veil" href={closeHref} scroll={false} aria-label="Fermer la fiche" />
-      <div className="drawer glass" role="dialog" aria-label={`Fiche réseau ${network.name}`}>
+      <div className="drawer" role="dialog" aria-label={`Fiche réseau ${network.name}`}>
         <div className="drawer-head">
           <div className="drawer-id">
             <span className={network.status === "client" ? "avatar lg grad" : "avatar lg"} aria-hidden="true">
@@ -130,7 +131,7 @@ export async function Fiche({
                 <Editable
                   label="Statut"
                   kind="select"
-                  className="pill"
+                  className="pill inset"
                   value={network.status}
                   options={STATUS_OPTIONS}
                   display={
@@ -204,7 +205,7 @@ export async function Fiche({
 
         <section className="card" aria-label="Abonnement">
           <h3>Abonnement</h3>
-          <div className="figs">
+          <div className="figs screen">
             <div className="fig">
               <span className="sub">Points de vente</span>
               {viewer.isAdmin ? (
@@ -336,7 +337,7 @@ export async function Fiche({
             <h3>Déploiement</h3>
             <span className="toolbar">
               {deployment ? (
-                <span className="sub">
+                <span className="mono">
                   {deployment.completed ? "Terminé" : `Étape ${deployment.current_step} sur ${DEPLOY_STEPS.length}`}
                 </span>
               ) : null}
@@ -347,19 +348,16 @@ export async function Fiche({
           </div>
           {deployment ? (
             <>
-              <div className="steps">
-                {DEPLOY_STEPS.map((label, i) => {
-                  const n = i + 1;
-                  const state = deployment.completed || n < deployment.current_step ? "done" : n === deployment.current_step ? "now" : "";
-                  return (
-                    <div className={`step ${state}`} key={label}>
-                      <i aria-hidden="true" />
-                      {label}
-                    </div>
-                  );
-                })}
-              </div>
-              {deployment.step_note ? <div className="sub" style={{ fontSize: 13 }}>{deployment.step_note}</div> : null}
+              <StepGauge labels={DEPLOY_STEPS} current={deployment.current_step} completed={deployment.completed} />
+              {deployment.step_note ? <div className="muted">{deployment.step_note}</div> : null}
+              {deployment.next_milestone ? (
+                <div className="chip">
+                  <span className="mono">
+                    Prochain jalon{deployment.next_milestone_on ? ` · ${fmtDate(deployment.next_milestone_on)}` : ""}
+                  </span>
+                  <span>{deployment.next_milestone}</span>
+                </div>
+              ) : null}
             </>
           ) : (
             <div className="sub">Aucun déploiement lancé pour ce réseau.</div>

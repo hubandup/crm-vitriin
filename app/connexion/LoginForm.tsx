@@ -14,6 +14,11 @@ export function LoginForm({ notice }: { notice?: string }) {
       {state.error ? <div className="notice error" role="alert">{state.error}</div> : null}
       {state.info ? <div className="notice">{state.info}</div> : null}
 
+      <div className="dots" role="img" aria-label={state.step === "email" ? "Étape 1 sur 2" : "Étape 2 sur 2"}>
+        <i className={state.step === "email" ? "on" : undefined} />
+        <i className={state.step === "email" ? undefined : "on"} />
+      </div>
+
       {state.step === "email" ? (
         <>
           <input type="hidden" name="intent" value="request" />

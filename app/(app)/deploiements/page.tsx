@@ -1,3 +1,4 @@
+import { StepGauge } from "@/components/Gauge";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireMember } from "@/lib/auth";
@@ -104,24 +105,13 @@ export default async function DeploymentsPage() {
                   </span>
                 </div>
 
-                <div className="steps">
-                  {DEPLOY_STEPS.map((label, i) => {
-                    const n = i + 1;
-                    const state = d.completed || n < d.current_step ? "done" : n === d.current_step ? "now" : "";
-                    return (
-                      <div className={`step ${state}`} key={label}>
-                        <i aria-hidden="true" />
-                        {label}
-                        {state === "now" && d.step_note ? <small>{d.step_note}</small> : null}
-                      </div>
-                    );
-                  })}
-                </div>
+                <StepGauge labels={DEPLOY_STEPS} current={d.current_step} completed={d.completed} />
+                {!d.completed && d.step_note ? <div className="muted">{d.step_note}</div> : null}
 
                 {d.next_milestone ? (
-                  <div className="sub" style={{ fontSize: 13.5 }}>
-                    Prochain jalon : {d.next_milestone}
-                    {d.next_milestone_on ? ` · ${fmtDate(d.next_milestone_on)}` : ""}
+                  <div className="chip">
+                    <span className="mono">Prochain jalon{d.next_milestone_on ? ` · ${fmtDate(d.next_milestone_on)}` : ""}</span>
+                    <span>{d.next_milestone}</span>
                   </div>
                 ) : null}
 

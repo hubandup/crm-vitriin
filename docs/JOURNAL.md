@@ -2,6 +2,63 @@
 
 Les changements, les corrections et les incidents, du plus récent au plus ancien.
 
+## 29 décembre 2026 · habillage « soft UI », sombre par défaut
+
+Demande de Charles, à partir de trois vidéos de référence puis d'une maquette qu'il a validée : refaire
+l'habillage du CRM dans ce style, thème sombre par défaut, thème clair au choix. Seul l'habillage change :
+ni les données, ni les droits, ni les parcours.
+
+**Changé**
+- Toute l'interface : une seule matière (fond et surfaces de la même couleur), relief par ombres doubles,
+  « écrans » en creux pour les chiffres, grands chiffres fins, petits libellés en capitales (DM Mono),
+  un seul accent, le magenta Vitriin.
+- Thème sombre par défaut. Interrupteur « Thème » en bas du menu pour passer en clair. Le choix est mémorisé
+  un an sur le poste, et la page de connexion suit le même thème.
+- Page Réseaux : trois blocs en tête (points de vente et objectif 2027, abonnements et échéances, contacts
+  par statut LinkedIn).
+- L'objectif 2027 quitte le menu. Il est dans le premier bloc de la page Réseaux, sous forme de jauge.
+- Déploiements (page et fiche réseau) : jauge à cinq étapes à la place de la frise, prochain jalon dans une
+  étiquette.
+- Statuts : pastilles en creux, couleurs propres à chaque thème.
+
+**Écarts voulus par rapport aux vidéos de référence**
+- Textes plus contrastés, pour rester lisibles sur un écran de travail.
+- Lignes des tableaux à plat, séparées par un filet : un tableau de 677 réseaux en relief serait illisible.
+- Bouton principal en magenta plein, pour qu'une seule action ressorte par écran.
+
+**Remplacé** (ancien code retiré)
+- Styles `.glass`, `.hero*`, `.bub*`, `.bubbles`, `.target*`, `.stack`, `.stat`, `.timeline`.
+- Bloc « Objectif 2027 » du menu, avec sa requête.
+
+**Ajouté**
+- `lib/theme.ts`, `app/(app)/actions.ts` (action `setTheme`), `components/ThemeToggle.tsx`,
+  `components/Gauge.tsx`.
+
+**Dépendance**
+- `@fontsource/dm-mono`. La police est servie par le CRM lui-même, comme DM Sans : aucun appel vers l'extérieur.
+
+**Sécurité**
+- Nouveau cookie `__Host-crm-theme` : une préférence d'affichage, rien de sensible. Détail dans
+  `docs/SECURITE.md`, porte 7.
+- Aucune migration, aucun changement en base.
+
+**Vérifié**
+- Lint, types, compilation.
+- Serveur de production lancé en local, sans session : six routes renvoyées vers la connexion, en-têtes de
+  sécurité présents, jeton sur chaque script (12 sur 12), thème sombre par défaut, cookie « clair » pris en
+  compte, cookie falsifié ignoré, action de thème refusée sans session et depuis un autre site, aucune
+  adresse externe dans la page ni dans la feuille de styles.
+- Navigateur piloté en local sur des données d'exemple : onze écrans regardés en thème sombre ; Réseaux,
+  fiche réseau et profil regardés en thème clair ; vue téléphone ; bascule de thème (effet immédiat,
+  conservée après rechargement).
+- Contraste des textes secondaires mesuré : 7,2 pour 1 en sombre, 5,4 pour 1 en clair (seuil AA : 4,5).
+- Essais de sécurité en base : 58 sur 58, aucune trace laissée. Conseils Supabase inchangés.
+
+**Pas vérifié**
+- Le site réel avec une session réelle : les écrans ont été contrôlés en local, sur des données d'exemple.
+- En thème clair, seuls Réseaux, la fiche et le profil ont été regardés. Les autres écrans utilisent les
+  mêmes composants et les mêmes couleurs.
+
 ## 10 décembre 2026 · photos de profil, points de vente réservés aux administrateurs
 
 Deux décisions de Charles, à la suite de la fiche modifiable d'un clic.

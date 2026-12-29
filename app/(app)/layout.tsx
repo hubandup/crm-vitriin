@@ -4,29 +4,25 @@ import { signOut } from "@/app/connexion/actions";
 import { IconFlow, IconLog, IconLogout, IconPeople, IconPin, IconStore, IconTeam, IconUpload } from "@/components/icons";
 import { MemberAvatar } from "@/components/MemberAvatar";
 import { NavLink } from "@/components/NavLink";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { requireMember } from "@/lib/auth";
 import { fmtNumber } from "@/lib/format";
-import { POS_TARGET } from "@/lib/types";
 import { photoUrl } from "@/lib/url";
 
 export default async function AppLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const { supabase, member } = await requireMember();
 
-  const [networks, contacts, pos, deployments, signed, photo] = await Promise.all([
+  const [networks, contacts, pos, deployments, photo] = await Promise.all([
     supabase.from("networks").select("id", { count: "exact", head: true }),
     supabase.from("contacts").select("id", { count: "exact", head: true }),
     supabase.from("points_of_sale").select("id", { count: "exact", head: true }),
     supabase.from("deployments").select("id", { count: "exact", head: true }).eq("completed", false),
-    supabase.from("networks").select("pos_signed").in("status", ["client", "test_en_cours"]),
     supabase.from("member_photos").select("updated_at").eq("member_id", member.id).maybeSingle<{ updated_at: string }>(),
   ]);
 
-  const posSigned = (signed.data ?? []).reduce((sum, row) => sum + (row.pos_signed ?? 0), 0);
-  const progress = Math.min(100, Math.round((posSigned / POS_TARGET) * 100));
-
   return (
     <div className="wallpaper">
-      <div className="window glass">
+      <div className="window">
         <nav className="sidebar" aria-label="Navigation principale">
           <div className="brand">
             <Image src="/ico_vitriin.png" alt="" width={38} height={38} />
@@ -83,6 +79,10 @@ export default async function AppLayout({ children }: Readonly<{ children: React
           ) : null}
 
           <div className="sidebar-foot">
+            <div className="theme-row">
+              <span className="mono">Thème</span>
+              <ThemeToggle />
+            </div>
             <Link className="user" href="/profil" title="Mon profil et ma photo">
               <MemberAvatar
                 name={member.full_name || member.email}
@@ -97,18 +97,6 @@ export default async function AppLayout({ children }: Readonly<{ children: React
                 <span className="grow">Se déconnecter</span>
               </button>
             </form>
-            <div className="target">
-              <div className="target-head">
-                <span>Objectif 2027</span>
-                <span>{progress} %</span>
-              </div>
-              <span className="meter brand-fill" aria-hidden="true">
-                <span style={{ width: `${progress}%` }} />
-              </span>
-              <span>
-                {fmtNumber(posSigned)} sur {fmtNumber(POS_TARGET)} points de vente
-              </span>
-            </div>
           </div>
         </nav>
 

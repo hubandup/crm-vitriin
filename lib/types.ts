@@ -77,20 +77,20 @@ export type JournalEntry = {
 };
 
 export const STATUS: Record<NetworkStatus, { label: string; dot: string; group: "client" | "cours" | "prospect" | "perdu"; rank: number }> = {
-  client: { label: "Client", dot: "#5ebca3", group: "client", rank: 0 },
-  test_en_cours: { label: "Test en cours", dot: "#8fd6c2", group: "cours", rank: 1 },
-  demo_faite: { label: "Démo faite", dot: "#c9a8f7", group: "cours", rank: 2 },
-  en_discussion: { label: "En discussion", dot: "#f7b4da", group: "cours", rank: 3 },
-  a_prospecter: { label: "À prospecter", dot: "rgba(255,255,255,.85)", group: "prospect", rank: 4 },
-  sans_suite: { label: "Sans suite", dot: "rgba(255,255,255,.4)", group: "perdu", rank: 5 },
+  client: { label: "Client", dot: "var(--st-client)", group: "client", rank: 0 },
+  test_en_cours: { label: "Test en cours", dot: "var(--st-test)", group: "cours", rank: 1 },
+  demo_faite: { label: "Démo faite", dot: "var(--st-demo)", group: "cours", rank: 2 },
+  en_discussion: { label: "En discussion", dot: "var(--st-talk)", group: "cours", rank: 3 },
+  a_prospecter: { label: "À prospecter", dot: "var(--st-prospect)", group: "prospect", rank: 4 },
+  sans_suite: { label: "Sans suite", dot: "var(--st-lost)", group: "perdu", rank: 5 },
 };
 
 export const LINKEDIN: Record<LinkedinBucket, { label: string; dot: string }> = {
-  en_poste: { label: "En poste", dot: "#5ebca3" },
-  parti: { label: "A quitté la société", dot: "#f7b4da" },
-  non_retrouve: { label: "Non retrouvé", dot: "rgba(255,255,255,.5)" },
-  a_confirmer: { label: "À confirmer", dot: "#c9a8f7" },
-  non_verifie: { label: "Non vérifié", dot: "rgba(255,255,255,.35)" },
+  en_poste: { label: "En poste", dot: "var(--st-client)" },
+  parti: { label: "A quitté la société", dot: "var(--st-talk)" },
+  non_retrouve: { label: "Non retrouvé", dot: "var(--st-prospect)" },
+  a_confirmer: { label: "À confirmer", dot: "var(--st-demo)" },
+  non_verifie: { label: "Non vérifié", dot: "var(--st-lost)" },
 };
 
 export const DEPLOY_STEPS = ["Cadrage", "Set-up centrale", "Import des magasins", "Connexion des comptes", "Première campagne"] as const;

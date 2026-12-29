@@ -66,6 +66,9 @@ migration `durcissement_sessions`). Les écrans et les facteurs déjà installé
 ### 7. Session et navigateur
 - Cookie `__Host-crm-vitriin` : lisible par le serveur seul, HTTPS seul, jamais partagé avec
   `app.vitriin.com` ou `www.vitriin.com`.
+- Cookie `__Host-crm-theme` : le thème d'affichage choisi (sombre ou clair), rien de sensible. Mêmes
+  protections que le cookie de session. Seul un membre connecté peut le poser, deux valeurs sont admises,
+  et toute autre valeur lue vaut « sombre » : rien de ce qu'il contient n'est recopié dans la page.
 - Politique de contenu stricte avec jeton à usage unique, interdiction d'affichage dans un cadre,
   HSTS, aucune indexation.
 - Les actions refusent toute requête venue d'un autre site (contrôle d'origine de Next.js).
@@ -99,11 +102,12 @@ Supabase et refuse toutes les autres.
 
 | Contrôle | Moyen | État |
 | --- | --- | --- |
-| Types, lint, compilation | `npm run lint`, `npm run build` | Passé le 10 déc. 2026 |
-| Redirections sans session, en-têtes, jeton sur chaque script | Serveur lancé en local | Passé le 10 déc. 2026 |
-| Requête d'action venue d'un autre site | Serveur lancé en local | Refusée, le 10 déc. 2026 |
-| Règles de la base, rôle par rôle | `supabase/tests/securite.sql` | 58 sur 58 le 10 déc. 2026 : second facteur suspendu, journal corrigeable, points de vente réservés aux administrateurs, photos de profil. Aucune trace laissée |
-| Conseils de sécurité Supabase | Advisors | Le 10 déc. 2026 : une remarque, « Leaked Password Protection Disabled ». Sans effet ici, le CRM n'accepte aucun mot de passe (la base les efface et ferme les données aux sessions ouvertes par mot de passe). Réglage à activer dans Supabase si l'on veut zéro remarque |
+| Types, lint, compilation | `npm run lint`, `npm run build` | Passé le 29 déc. 2026 |
+| Redirections sans session, en-têtes, jeton sur chaque script | Serveur lancé en local | Passé le 29 déc. 2026 |
+| Requête d'action venue d'un autre site | Serveur lancé en local | Refusée, le 29 déc. 2026 (action de thème) |
+| Cookie de thème : valeur par défaut, valeur falsifiée, pose sans session | Serveur lancé en local | Passé le 29 déc. 2026 : sombre par défaut, valeur falsifiée ignorée, aucune pose sans session |
+| Règles de la base, rôle par rôle | `supabase/tests/securite.sql` | 58 sur 58 le 29 déc. 2026 : second facteur suspendu, journal corrigeable, points de vente réservés aux administrateurs, photos de profil. Aucune trace laissée |
+| Conseils de sécurité Supabase | Advisors | Le 29 déc. 2026 : une remarque, « Leaked Password Protection Disabled ». Sans effet ici, le CRM n'accepte aucun mot de passe (la base les efface et ferme les données aux sessions ouvertes par mot de passe). Réglage à activer dans Supabase si l'on veut zéro remarque |
 | Connexion réelle, de bout en bout | Première connexion de Charles | Réussie le 10 déc. 2026 (code email puis application), avant la suspension |
 | Fichiers de migration identiques à la base | Empreintes comparées une à une | Onze sur onze le 10 déc. 2026 |
 | Traitement des photos : formats acceptés, faux fichier, métadonnées, poids | Script local sur des images d'essai | Passé le 10 déc. 2026 |

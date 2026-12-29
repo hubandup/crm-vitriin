@@ -65,7 +65,7 @@ export default async function NetworksPage({
       {params.nouveau === "1" && !ficheId.success ? (
         <>
           <Link className="veil" href="/reseaux" scroll={false} aria-label="Fermer" />
-          <div className="drawer glass" role="dialog" aria-label="Nouveau réseau">
+          <div className="drawer" role="dialog" aria-label="Nouveau réseau">
             <div className="drawer-head">
               <h2>Nouveau réseau</h2>
               <Link className="cap icon" href="/reseaux" scroll={false} aria-label="Fermer">
