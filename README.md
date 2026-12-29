@@ -7,7 +7,8 @@ En ligne sur `crm.vitriin.com`. Accès sur invitation, connexion par code à usa
 
 - Next.js 16 (App Router), React 19, TypeScript, CSS sans framework
 - Supabase (Postgres, Auth) : projet `crm-vitriin`, région Paris
-- Vercel pour l'hébergement, OVH pour le DNS
+- Vercel pour l'hébergement, code serveur exécuté à Paris (région `cdg1`, fixée dans `vercel.json`) pour rester
+  à côté de la base ; OVH pour le DNS
 
 Le navigateur ne parle jamais à Supabase. Tout passe par le serveur Next, avec la session de la
 personne connectée : ce sont donc les règles de la base (RLS) qui décident de ce qu'elle voit.

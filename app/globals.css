@@ -71,9 +71,8 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: "DM Sans Variable", "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.4;
-  -webkit-font-smoothing: antialiased;
 }
 
 a {
@@ -116,7 +115,7 @@ p {
 .drawer > .row-list > div > span:first-child {
   font-family: var(--mono);
   font-size: 11px;
-  font-weight: 400;
+  font-weight: 500;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--muted);
@@ -177,13 +176,13 @@ p {
 
 .brand strong {
   display: block;
-  font-size: 15.5px;
-  font-weight: 700;
+  font-size: 16px;
+  font-weight: 600;
   letter-spacing: -0.01em;
 }
 
 .brand span {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--muted);
 }
 
@@ -209,7 +208,7 @@ p {
   width: 100%;
   text-align: left;
   color: var(--muted);
-  font-size: 14.5px;
+  font-size: 15px;
   font-weight: 500;
   transition: color 0.15s ease;
 }
@@ -239,8 +238,8 @@ p {
 
 .nav .count {
   font-family: var(--mono);
-  font-size: 11.5px;
-  font-weight: 400;
+  font-size: 11px;
+  font-weight: 500;
   color: var(--muted);
 }
 
@@ -344,7 +343,7 @@ html[data-theme="clair"] .theme-toggle i {
   display: flex;
   align-items: center;
   gap: 11px;
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
 }
 
@@ -365,7 +364,7 @@ a.user:hover {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--text);
   background: var(--bg);
@@ -412,10 +411,10 @@ img.avatar.photo {
 }
 
 .page-title h1 {
-  font-size: 36px;
+  font-size: 34px;
   line-height: 1.1;
-  font-weight: 600;
-  letter-spacing: -0.03em;
+  font-weight: 500;
+  letter-spacing: -0.025em;
 }
 
 .page-title p {
@@ -447,7 +446,7 @@ img.avatar.photo {
   background: var(--bg);
   box-shadow: var(--ups);
   color: var(--text);
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   white-space: nowrap;
   transition: box-shadow 0.15s ease;
@@ -553,7 +552,7 @@ img.avatar.photo {
 .seg small {
   font-family: var(--mono);
   font-size: 11px;
-  font-weight: 400;
+  font-weight: 500;
 }
 
 .search {
@@ -599,7 +598,7 @@ img.avatar.photo {
   background: var(--bg);
   box-shadow: var(--ups);
   color: var(--text);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -643,7 +642,7 @@ img.avatar.photo {
   padding: 0 12px;
   border-radius: 15px;
   box-shadow: var(--ins);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -660,7 +659,7 @@ img.avatar.photo {
 }
 
 .sub {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--muted);
 }
 
@@ -721,14 +720,14 @@ img.avatar.photo {
 }
 
 .big {
-  font-size: 104px;
+  font-size: 76px;
   line-height: 1;
   font-weight: 300;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.04em;
 }
 
 .stat-value {
-  font-size: 58px;
+  font-size: 46px;
   line-height: 1.1;
   font-weight: 300;
   letter-spacing: -0.04em;
@@ -856,7 +855,7 @@ img.avatar.photo {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
   gap: 5px 12px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
 }
 
@@ -879,7 +878,7 @@ img.avatar.photo {
 }
 
 .section-head h2 {
-  font-size: 17px;
+  font-size: 19px;
   font-weight: 600;
   letter-spacing: -0.01em;
 }
@@ -1024,8 +1023,9 @@ img.avatar.photo {
   inset: 0;
   z-index: 40;
   background: var(--veil);
-  backdrop-filter: blur(10px);
+  /* Le préfixe d'abord : dans l'autre ordre, la compilation ne garde que la ligne préfixée et Chrome n'applique plus le flou. */
   -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
   animation: fade 0.3s ease both;
 }
 
@@ -1061,12 +1061,12 @@ img.avatar.photo {
 .drawer h2 {
   font-size: 30px;
   line-height: 1.1;
-  font-weight: 600;
-  letter-spacing: -0.03em;
+  font-weight: 500;
+  letter-spacing: -0.025em;
 }
 
 .drawer h3 {
-  font-size: 17px;
+  font-size: 19px;
   font-weight: 600;
   letter-spacing: -0.01em;
 }
@@ -1170,10 +1170,10 @@ img.avatar.photo {
 }
 
 .fig b {
-  font-size: 40px;
+  font-size: 36px;
   line-height: 1.05;
   font-weight: 300;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.03em;
 }
 
 .steps {
@@ -1201,7 +1201,7 @@ img.avatar.photo {
 }
 
 .link {
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--pink);
 }
@@ -1247,7 +1247,7 @@ img.avatar.photo {
   display: flex;
   flex-direction: column;
   gap: 7px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--muted);
 }
 
@@ -1264,7 +1264,7 @@ img.avatar.photo {
   background: var(--bg);
   box-shadow: var(--ins);
   color: var(--text);
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .input::placeholder {
@@ -1306,7 +1306,7 @@ textarea.input {
   padding: 12px 16px;
   border-radius: 16px;
   box-shadow: var(--ins);
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--soft);
 }
 
@@ -1404,7 +1404,7 @@ textarea.input {
   border-radius: 12px;
   outline: 2px solid var(--pink);
   outline-offset: 0;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
@@ -1417,7 +1417,7 @@ textarea.editable-input {
 h2 .editable-input {
   min-height: 44px;
   font-size: 20px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .fig .editable-input {
@@ -1426,7 +1426,7 @@ h2 .editable-input {
 
 .editable-error {
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   letter-spacing: 0;
   text-transform: none;
@@ -1471,7 +1471,7 @@ h2 .editable-input {
 }
 
 .profile-id > .strong {
-  font-size: 18px;
+  font-size: 19px;
 }
 
 /* ---------- contacts et journal dans la fiche ---------- */
@@ -1592,12 +1592,12 @@ h2 .editable-input {
   align-items: center;
   gap: 4px 10px;
   min-height: 34px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--muted);
 }
 
 .note-meta .strong {
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--text);
 }
 
@@ -1663,10 +1663,10 @@ h2 .editable-input {
 }
 
 .auth-card h1 {
-  font-size: 30px;
+  font-size: 28px;
   line-height: 1.15;
-  font-weight: 600;
-  letter-spacing: -0.03em;
+  font-weight: 500;
+  letter-spacing: -0.02em;
 }
 
 .auth-card p {
@@ -1766,7 +1766,7 @@ h2 .editable-input {
   align-items: center;
   gap: 10px;
   min-height: 44px;
-  font-size: 14px;
+  font-size: 15px;
   color: var(--soft);
 }
 
@@ -1786,7 +1786,7 @@ h2 .editable-input {
   display: grid;
   gap: 8px;
   color: var(--soft);
-  font-size: 14px;
+  font-size: 15px;
 }
 
 input[type="file"].input {
@@ -1843,10 +1843,10 @@ input[type="file"].input::file-selector-button {
   }
 
   .page-title h1 {
-    font-size: 30px;
+    font-size: 28px;
   }
 
   .big {
-    font-size: 84px;
+    font-size: 60px;
   }
 }

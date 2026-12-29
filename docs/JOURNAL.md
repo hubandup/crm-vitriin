@@ -2,6 +2,71 @@
 
 Les changements, les corrections et les incidents, du plus récent au plus ancien.
 
+## 29 décembre 2026 · typographie alignée sur le Manager
+
+Remarque de Charles, une fois le Manager passé au même habillage : « les typos ne sont pas les mêmes ».
+
+**Constat** (site réel)
+- Les polices sont les mêmes des deux côtés (DM Sans, DM Mono) et se chargent bien. L'écart venait des
+  réglages : texte de base à 14 px contre 15, titre de page en 600 contre 500, libellés DM Mono en 400
+  contre 500, grand chiffre à 104 px contre 76, et un lissage forcé (`antialiased`) qui amincit les lettres.
+
+**Changé** (`app/globals.css` : 45 réglages modifiés, aucune règle ajoutée)
+- Texte de base 15 px, lissage laissé au navigateur comme dans le Manager.
+- Titre de page 34 px en 500, titres de bloc 19 px, nom d'une fiche en 500.
+- Libellés DM Mono en 500. Menu, boutons, champs et cellules à 15 px, textes secondaires à 13 et 14 px.
+- Grands chiffres : 76 px, puis 46 px et 36 px. Plus de taille au demi-pixel.
+
+**Vérifié**
+- Réglages essayés sur le site réel avant la mise en ligne, dans un onglet et sans rien enregistrer :
+  page Réseaux et fiche d'un réseau en thème sombre, aucun débordement.
+- Lint, types, compilation. Essais de sécurité en base : 58 sur 58 (voir l'entrée suivante).
+
+## 29 décembre 2026 · lenteur : serveur déplacé à Paris
+
+Signalement de Charles : le CRM est « très lent à l'utilisation ».
+
+**Mesuré avant** (site réel, session de Charles)
+- Ouvrir une fiche réseau : 1,1 à 2,0 s. Fermer une fiche : 0,6 à 1,1 s. Changer de page : 0,7 à 1,1 s.
+- Page Réseaux côté serveur : 0,9 à 1,3 s avant le premier octet, sur quatre appels.
+- Trajet des requêtes : entrée à Paris, exécution à Washington (`cdg1 -> iad1`). La base est à Paris.
+- Requête principale de la liste : 3 ms dans la base. Défilement du tableau : 60 images par seconde, aucune
+  tâche de plus de 50 ms. L'habillage n'est pas en cause.
+
+**Cause**
+- Région par défaut de Vercel (`iad1`) laissée à la création du projet, le 10 décembre. Chaque page enchaîne
+  au moins trois échanges avec la base, et chacun traversait l'Atlantique.
+
+**Changé**
+- `vercel.json` (nouveau) : le code serveur s'exécute à Paris (`cdg1`), dans la région de la base. Les
+  données sont donc traitées en France.
+- `lib/auth.ts` : `requireMember()` passe par `cache()` de React. Pendant l'affichage d'une page, le gabarit
+  et la page partagent le même contrôle au lieu de le faire deux fois. Une action ou une route refait
+  toujours le contrôle, et rien n'est gardé d'une requête à l'autre (modèle du guide d'authentification de
+  Next, `node_modules/next/dist/docs/app/guides/authentication.md`).
+
+**Corrigé**
+- *Page non floutée sous la fiche, dans Chrome.* Cause : à la compilation, seule la ligne préfixée
+  `-webkit-backdrop-filter` était gardée quand elle suivait la ligne standard, et Chrome ne lit pas la ligne
+  préfixée. Correctif : ligne préfixée d'abord dans `app/globals.css`. L'ancien fichier avait la même
+  écriture, le défaut date donc vraisemblablement de la première version. Il ne se voyait pas en local, où
+  la feuille n'est pas compilée de la même façon. Essayé en direct sur le site réel : le flou ne change pas
+  la cadence d'affichage.
+
+**Vérifié**
+- Lint, types, compilation.
+- Serveur de production lancé en local, sans session : dix routes renvoyées vers la connexion, action de
+  thème refusée, six en-têtes de sécurité sur six, jeton sur chaque script.
+- Feuille compilée : la règle du voile contient bien les deux lignes de flou.
+
+- Essais de sécurité en base rejoués l'après-midi, avec la validation de Charles dans Supabase : 58 sur 58.
+  Rien n'est resté en base (aucune ligne d'essai, 2 administrateurs actifs, 3 membres, 677 réseaux,
+  1 066 contacts, 11 migrations). La mise en ligne a attendu ce rejeu.
+
+**Pas vérifié**
+- Cadence d'affichage : Chrome plafonnait à 30 images par seconde pendant la seconde moitié des mesures, page
+  au repos comprise (60 quelques minutes plus tôt). Cause extérieure au CRM, non identifiée.
+
 ## 29 décembre 2026 · habillage « soft UI », sombre par défaut
 
 Demande de Charles, à partir de trois vidéos de référence puis d'une maquette qu'il a validée : refaire
