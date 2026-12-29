@@ -20,7 +20,12 @@ Remarque de Charles, une fois le Manager passé au même habillage : « les typo
 **Vérifié**
 - Réglages essayés sur le site réel avant la mise en ligne, dans un onglet et sans rien enregistrer :
   page Réseaux et fiche d'un réseau en thème sombre, aucun débordement.
+- Une fois en ligne : titre en 500 à 34 px, base 15 px, libellés DM Mono en 500 ; pages Réseaux, Contacts,
+  Déploiements et Équipe sans débordement.
 - Lint, types, compilation. Essais de sécurité en base : 58 sur 58 (voir l'entrée suivante).
+
+**Pas vérifié**
+- Thème clair et écran de téléphone sous ces réglages (seuls des tailles et des graisses changent, pas les couleurs).
 
 ## 29 décembre 2026 · lenteur : serveur déplacé à Paris
 
@@ -32,6 +37,13 @@ Signalement de Charles : le CRM est « très lent à l'utilisation ».
 - Trajet des requêtes : entrée à Paris, exécution à Washington (`cdg1 -> iad1`). La base est à Paris.
 - Requête principale de la liste : 3 ms dans la base. Défilement du tableau : 60 images par seconde, aucune
   tâche de plus de 50 ms. L'habillage n'est pas en cause.
+
+**Mesuré après** (site réel, session de Charles, une fois en ligne)
+- Ouvrir une fiche réseau : 0,2 à 0,3 s. Fermer une fiche : 0,2 s. Changer de page : 0,2 à 0,25 s
+  (Contacts, Déploiements, Équipe, Réseaux).
+- Page Réseaux côté serveur : 0,22 à 0,47 s avant le premier octet, sur quatre appels.
+- Trajet des requêtes : entrée et exécution à Paris (`cdg1 -> cdg1`).
+- Flou sous la fiche : appliqué dans Chrome (`blur(10px)`).
 
 **Cause**
 - Région par défaut de Vercel (`iad1`) laissée à la création du projet, le 10 décembre. Chaque page enchaîne
