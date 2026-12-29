@@ -42,8 +42,20 @@ ni les données, ni les droits, ni les parcours.
   `docs/SECURITE.md`, porte 7.
 - Aucune migration, aucun changement en base.
 
+**Corrigé**
+- *Bas du menu hors d'atteinte sur les longues listes.* Le menu prenait toute la hauteur de la page : sur
+  la liste des réseaux (100 lignes), le thème, le profil et la déconnexion se retrouvaient tout en bas,
+  après 7 000 pixels de défilement. Défaut présent depuis la première version, passé inaperçu parce que les
+  contrôles locaux utilisaient sept réseaux d'exemple. Vu en ouvrant le site réel juste après la mise en
+  ligne de l'habillage, et corrigé dans la foulée : sur ordinateur, le menu reste à l'écran pendant que la
+  page défile, et défile sur lui-même si la fenêtre est trop basse. Sur téléphone, rien ne change.
+
 **Vérifié**
 - Lint, types, compilation.
+- Site réel, avec la session ouverte de Charles, en lecture seule : Réseaux, fiche Jardival, Contacts,
+  Déploiements, Équipe. Thème sombre, polices chargées, données réelles en place, aucun bloc écrasé,
+  champ de saisie de la fiche lisible une fois ouvert.
+- Menu mesuré à quatre tailles de fenêtre (portable, fenêtre basse, fenêtre étroite, téléphone).
 - Serveur de production lancé en local, sans session : six routes renvoyées vers la connexion, en-têtes de
   sécurité présents, jeton sur chaque script (12 sur 12), thème sombre par défaut, cookie « clair » pris en
   compte, cookie falsifié ignoré, action de thème refusée sans session et depuis un autre site, aucune
@@ -55,7 +67,9 @@ ni les données, ni les droits, ni les parcours.
 - Essais de sécurité en base : 58 sur 58, aucune trace laissée. Conseils Supabase inchangés.
 
 **Pas vérifié**
-- Le site réel avec une session réelle : les écrans ont été contrôlés en local, sur des données d'exemple.
+- Aucun enregistrement n'a été rejoué sous le nouvel habillage : ni la modification d'un champ, ni l'ajout
+  d'une note, ni l'envoi d'une photo. Sur le site réel, un champ de la fiche a été ouvert puis annulé, sans
+  rien écrire. Le code de saisie n'a pas changé, seul son style.
 - En thème clair, seuls Réseaux, la fiche et le profil ont été regardés. Les autres écrans utilisent les
   mêmes composants et les mêmes couleurs.
 

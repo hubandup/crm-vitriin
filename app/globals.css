@@ -147,6 +147,22 @@ p {
   gap: 22px;
 }
 
+/* Menu et contenu côte à côte : le menu reste à l'écran pendant que la page défile,
+   pour garder le thème, le profil et la déconnexion sous la main. Sur écran étroit le menu
+   passe au-dessus du contenu et reprend sa place normale. */
+@media (min-width: 900px) {
+  .sidebar {
+    position: sticky;
+    top: 24px;
+    align-self: flex-start;
+    height: calc(100vh - 48px);
+    height: calc(100dvh - 48px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
+  }
+}
+
 .brand {
   display: flex;
   align-items: center;
